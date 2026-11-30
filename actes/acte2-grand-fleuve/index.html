@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Havena 3D — Acte II : Le Grand Fleuve & L'Épée d'Airain</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #0d161f; color: #e8dcc5;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      touch-action: none;
+    }
+    #canvas-container { position: fixed; inset: 0; width: 100%; height: 100%; }
+
+    /* HUD Supérieur */
+    .hud-top {
+      position: fixed;
+      top: max(8px, env(safe-area-inset-top));
+      left: max(8px, env(safe-area-inset-left));
+      right: max(8px, env(safe-area-inset-right));
+      display: flex; justify-content: space-between; align-items: flex-start;
+      pointer-events: none; z-index: 20; gap: 8px;
+    }
+    .hero-hud {
+      pointer-events: auto;
+      background: rgba(14, 22, 32, 0.9);
+      border: 1px solid #9c7a44; border-radius: 10px;
+      padding: 6px 10px; min-width: 185px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.65);
+    }
+    .hero-title { font-size: 0.74rem; font-weight: 700; color: #f0c97d; display: flex; justify-content: space-between; margin-bottom: 3px; }
+    .bar-wrap { display: flex; align-items: center; gap: 5px; font-size: 0.62rem; font-weight: 700; margin-top: 2px; }
+    .bar-bg { flex: 1; height: 6px; background: #1a2634; border-radius: 3px; overflow: hidden; border: 1px solid #3c4f63; }
+    .bar-coq { width: 100%; height: 100%; background: #d93838; transition: width 0.2s; }
+    .bar-ae  { width: 100%; height: 100%; background: #3b82f6; transition: width 0.2s; }
+    .bar-viv { width: 100%; height: 100%; background: #22c55e; transition: width 0.2s; }
+
+    /* Progression Continentale */
+    .expedition-box {
+      pointer-events: auto;
+      background: rgba(14, 22, 32, 0.9);
+      border: 1px solid #9c7a44; border-radius: 10px;
+      padding: 6px 10px; max-width: 270px; width: 100%;
+      font-size: 0.68rem; line-height: 1.3;
+    }
+    .exp-header { display: flex; justify-content: space-between; font-weight: 700; color: #f0c97d; margin-bottom: 4px; }
+    .exp-track {
+      position: relative; width: 100%; height: 8px; background: #162330;
+      border-radius: 4px; border: 1px solid #4e637a; overflow: hidden;
+    }
+    .exp-fill { height: 100%; background: linear-gradient(90deg, #3b82f6, #f0c97d); width: 0%; transition: width 0.15s; }
+    #biome-step { color: #d5e2f0; margin-top: 4px; font-size: 0.65rem; }
+
+    .top-right-controls { pointer-events: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+    button {
+      background: #192636; color: #f3e6ce; border: 1px solid #755b33;
+      border-radius: 7px; padding: 6px 9px; font-size: 0.7rem; font-weight: 600; cursor: pointer;
+    }
+    button:active { transform: scale(0.95); }
+    button.active { background: #4a381d; border-color: #f0c97d; color: #ffe5ad; }
+
+    /* Joystick Tactile */
+    #joystick-zone {
+      position: fixed;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      left: max(18px, env(safe-area-inset-left));
+      width: 110px; height: 110px; border-radius: 50%;
+      background: rgba(16, 26, 38, 0.55);
+      border: 2px solid rgba(240, 201, 125, 0.55);
+      z-index: 25; display: flex; align-items: center; justify-content: center;
+    }
+    #joystick-zone.spell-flash { border-color: #38bdf8; box-shadow: 0 0 22px rgba(56, 189, 248, 0.9); }
+    #joystick-knob {
+      width: 42px; height: 42px; border-radius: 50%;
+      background: #d4a656; border: 2px solid #fff3d6; pointer-events: none;
+    }
+    .joy-hint { position: absolute; bottom: -16px; font-size: 0.6rem; color: #7dd3fc; white-space: nowrap; }
+
+    /* Actions droite */
+    #player-actions {
+      position: fixed;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      right: max(18px, env(safe-area-inset-right));
+      display: flex; gap: 10px; z-index: 25;
+    }
+    .circle-btn {
+      width: 54px; height: 54px; border-radius: 50%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-size: 0.62rem; padding: 0;
+    }
+    .circle-btn span { font-size: 1.15rem; line-height: 1.1; }
+
+    #dice-log {
+      position: fixed;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      left: 50%; transform: translateX(-50%);
+      background: rgba(10, 16, 24, 0.92);
+      border: 1px solid #6e5530; border-radius: 8px;
+      padding: 6px 12px; font-size: 0.7rem; color: #e8dcc5;
+      z-index: 20; pointer-events: none; white-space: nowrap;
+      max-width: 86vw; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    /* Écran Fin Acte II */
+    #modal-overlay {
+      position: fixed; inset: 0; background: rgba(7, 11, 18, 0.88);
+      display: none; align-items: center; justify-content: center;
+      z-index: 50; padding: 16px;
+    }
+    #modal-overlay.show { display: flex; }
+    .modal-card {
+      background: #141e2b; border: 2px solid #c99b49; border-radius: 14px;
+      padding: 20px; max-width: 440px; width: 100%; text-align: center;
+    }
+    .modal-card h2 { color: #f0c97d; font-size: 1.1rem; margin-bottom: 8px; text-transform: uppercase; }
+    .modal-card p { font-size: 0.82rem; color: #cfdbe6; line-height: 1.45; margin-bottom: 14px; }
+    .modal-stats {
+      background: rgba(0,0,0,0.35); border: 1px solid #4e3f27; border-radius: 8px;
+      padding: 8px; margin-bottom: 14px; font-size: 0.75rem; color: #f3e6ce;
+    }
+    .modal-btn { padding: 10px 18px; font-size: 0.85rem; border-color: #f0c97d; }
+
+    @media (orientation: landscape) and (max-height: 500px) {
+      .hero-hud { padding: 4px 8px; min-width: 160px; }
+      .expedition-box { padding: 4px 8px; max-width: 260px; }
+      #joystick-zone { width: 90px; height: 90px; bottom: 12px; }
+      #joystick-knob { width: 34px; height: 34px; }
+      .circle-btn { width: 46px; height: 46px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="canvas-container"></div>
+
+  <!-- HUD Supérieur -->
+  <div class="hud-top">
+    <div class="hero-hud">
+      <div class="hero-title"><span>Expédition • Grand Fleuve</span><span id="speed-val">9 nds</span></div>
+      <div class="bar-wrap"><span style="color:#f07171">COQ</span><div class="bar-bg"><div class="bar-coq" id="bar-coq"></div></div><span id="val-coq">100%</span></div>
+      <div class="bar-wrap"><span style="color:#6cb2ff">AE</span><div class="bar-bg"><div class="bar-ae" id="bar-ae"></div></div><span id="val-ae">28/30</span></div>
+      <div class="bar-wrap"><span style="color:#4ade80">VIV</span><div class="bar-bg"><div class="bar-viv" id="bar-viv"></div></div><span id="val-viv">100%</span></div>
+    </div>
+
+    <div class="expedition-box">
+      <div class="exp-header">
+        <span id="region-name">Mittelreich</span>
+        <span id="dist-goal">Épée d'Airain : 360 m</span>
+      </div>
+      <div class="exp-track"><div class="exp-fill" id="exp-fill"></div></div>
+      <div id="biome-step">Remontez le Grand Fleuve vers l'Est. La magie est libre hors d'Havena !</div>
+    </div>
+
+    <div class="top-right-controls">
+      <button id="btn-landscape">⛶ Paysage</button>
+      <button id="btn-audio">🔇 Son</button>
+    </div>
+  </div>
+
+  <!-- Joystick Tactile -->
+  <div id="joystick-zone">
+    <div id="joystick-knob"></div>
+    <div class="joy-hint">2× Tap : Souffle d'Éole (5 AE)</div>
+  </div>
+
+  <!-- Actions -->
+  <div id="player-actions">
+    <button class="circle-btn active" id="btn-sail"><span>⛵</span>Grand-Voile</button>
+    <button class="circle-btn" id="btn-check3d20"><span>🎲</span>Orientation</button>
+  </div>
+
+  <div id="dice-log">[Acte II] Vous quittez Havena. Cap à l'Est sur le Grand Fleuve vers l'Épée d'Airain !</div>
+
+  <!-- Écran Fin Acte II -->
+  <div id="modal-overlay">
+    <div class="modal-card">
+      <h2 id="modal-title">Acte II Complété !</h2>
+      <p id="modal-desc"></p>
+      <div class="modal-stats" id="modal-stats"></div>
+      <button class="modal-btn active" id="btn-restart">Rejouer l'Acte II</button>
+    </div>
+  </div>
+
+  <!-- Three.js UMD compatible file:// et Spck Editor -->
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+
+  <script>
+    (function () {
+      if (typeof THREE === 'undefined') {
+        document.getElementById('dice-log').textContent = '[Erreur] Three.js non chargé.';
+        return;
+      }
+
+      // 1. AUDIO PROCÉDURAL WEB AUDIO API
+      let audioCtx = null;
+      let audioEnabled = false;
+      let riverGain = null;
+
+      function initAudio() {
+        if (audioCtx) return;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        audioCtx = new AC();
+
+        const bufSize = audioCtx.sampleRate * 2;
+        const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buf;
+        noise.loop = true;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 420;
+        filter.Q.value = 0.8;
+
+        riverGain = audioCtx.createGain();
+        riverGain.gain.value = 0.07;
+
+        noise.connect(filter);
+        filter.connect(riverGain);
+        riverGain.connect(audioCtx.destination);
+        noise.start();
+        audioEnabled = true;
+      }
+
+      function playSound(type) {
+        if (!audioEnabled || !audioCtx) return;
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        if (type === 'crash') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(115, now);
+          osc.frequency.exponentialRampToValueAtTime(40, now + 0.32);
+          gain.gain.setValueAtTime(0.26, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(now); osc.stop(now + 0.35);
+        } else if (type === 'wind') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(340, now);
+          osc.frequency.exponentialRampToValueAtTime(760, now + 0.5);
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.52);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(now); osc.stop(now + 0.54);
+        } else if (type === 'pickup') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(587, now);
+          osc.frequency.setValueAtTime(880, now + 0.12);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(now); osc.stop(now + 0.34);
+        } else if (type === 'win') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.setValueAtTime(554, now + 0.18);
+          osc.frequency.setValueAtTime(659, now + 0.36);
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(now); osc.stop(now + 0.82);
+        }
+      }
+
+      document.getElementById('btn-audio').addEventListener('click', function (e) {
+        if (!audioCtx) {
+          initAudio();
+          e.currentTarget.textContent = '🔊 Son';
+          e.currentTarget.classList.add('active');
+        } else {
+          audioEnabled = !audioEnabled;
+          if (riverGain) riverGain.gain.value = audioEnabled ? 0.07 : 0;
+          e.currentTarget.textContent = audioEnabled ? '🔊 Son' : '🔇 Son';
+          e.currentTarget.classList.toggle('active', audioEnabled);
+        }
+      });
+
+      // 2. SCÈNE WEBGL ALLÉGÉE
+      const container = document.getElementById('canvas-container');
+      let renderer;
+      try {
+        renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+      } catch (e) {
+        document.getElementById('dice-log').textContent = '[Erreur WebGL] Rendu 3D indisponible.';
+        return;
+      }
+
+      const scene = new THREE.Scene();
+      const skyColor = new THREE.Color(0x2b4865);
+      scene.background = skyColor;
+      const fog = new THREE.FogExp2(0x3a5a78, 0.011);
+      scene.fog = fog;
+
+      const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.3, 280);
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      container.appendChild(renderer.domElement);
+
+      document.getElementById('btn-landscape').addEventListener('click', async function (e) {
+        try {
+          if (!document.fullscreenElement) {
+            await document.documentElement.requestFullscreen();
+            if (screen.orientation && screen.orientation.lock) {
+              await screen.orientation.lock('landscape').catch(function () {});
+            }
+            e.currentTarget.classList.add('active');
+          } else {
+            await document.exitFullscreen();
+            e.currentTarget.classList.remove('active');
+          }
+        } catch (_) {}
+      });
+
+      // Éclairage solaire de Praios
+      const hemiLight = new THREE.HemisphereLight(0x9ec5fe, 0x2c3e2e, 1.0);
+      scene.add(hemiLight);
+      const sunLight = new THREE.DirectionalLight(0xffe6b3, 1.25);
+      sunLight.position.set(25, 50, -40);
+      scene.add(sunLight);
+
+      // 3. LE GRAND FLEUVE (GROSSER FLUSS)
+      const GOAL_Z = -360;
+      const waterGeo = new THREE.PlaneGeometry(160, 440, 26, 64);
+      waterGeo.rotateX(-Math.PI / 2);
+      const waterMat = new THREE.MeshLambertMaterial({ color: 0x1a5673, flatShading: true });
+      const waterMesh = new THREE.Mesh(waterGeo, waterMat);
+      waterMesh.position.z = -170;
+      scene.add(waterMesh);
+      const waterBase = waterGeo.attributes.position.array.slice();
+
+      // 4. DÉCORS CONTINENTAUX & CHAÎNE DE L'ÉPÉE D'AIRAIN (EHERNES SCHWERT)
+      const matGrass = new THREE.MeshLambertMaterial({ color: 0x3b5e36 });
+      const matRock = new THREE.MeshLambertMaterial({ color: 0x4b5563 });
+      const matSnow = new THREE.MeshLambertMaterial({ color: 0xf1f5f9 });
+      const matWood = new THREE.MeshLambertMaterial({ color: 0x5c3c24 });
+      const matFort = new THREE.MeshLambertMaterial({ color: 0x78716c });
+
+      const rocks = []; // { x, z, r }
+      const supplies = []; // { mesh, x, z, collected }
+
+      function buildRiverWorld() {
+        // Berges progressives (Plaines -> Collines -> Falaises)
+        for (let z = 15; z > GOAL_Z - 30; z -= 16) {
+          const progress = Math.abs(z) / Math.abs(GOAL_Z);
+          [-21, 21].forEach(function (sideX) {
+            const bankH = 2.5 + progress * 12 + Math.random() * 3;
+            const bankMat = progress < 0.38 ? matGrass : matRock;
+            const bank = new THREE.Mesh(new THREE.BoxGeometry(10, bankH, 17), bankMat);
+            bank.position.set(sideX, bankH * 0.35, z);
+            scene.add(bank);
+
+            // Arbres dans le Mittelreich, tours de guet sur les hauteurs
+            if (progress < 0.5 && Math.random() > 0.35) {
+              const tree = new THREE.Mesh(new THREE.ConeGeometry(1.6, 4.5, 6), new THREE.MeshLambertMaterial({ color: 0x264223 }));
+              tree.position.set(sideX + (sideX < 0 ? 3 : -3), bankH * 0.7 + 2, z);
+              scene.add(tree);
+            } else if (progress >= 0.5 && Math.random() > 0.55) {
+              const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.5, 5, 6), matFort);
+              tower.position.set(sideX + (sideX < 0 ? 3.5 : -3.5), bankH * 0.7 + 2, z);
+              scene.add(tower);
+            }
+          });
+        }
+
+        // Rochers et bancs de sable dans le fleuve
+        for (let z = -24; z > GOAL_Z + 22; z -= 14) {
+          const rx = (Math.random() - 0.5) * 24;
+          const size = 1.4 + Math.random() * 1.1;
+          const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(size, 0), matRock);
+          rock.position.set(rx, 0.35, z);
+          scene.add(rock);
+          rocks.push({ x: rx, z: z, r: size * 0.85 });
+
+          // Bouées / Anneaux de ravitaillement et courants astraux
+          if (Math.random() > 0.42) {
+            const sx = rx > 0 ? rx - 6.5 : rx + 6.5;
+            const ring = new THREE.Mesh(
+              new THREE.TorusGeometry(1.1, 0.16, 8, 18),
+              new THREE.MeshBasicMaterial({ color: 0x4ade80 })
+            );
+            ring.position.set(sx, 1.2, z - 5);
+            scene.add(ring);
+            supplies.push({ mesh: ring, x: sx, z: z - 5, collected: false });
+          }
+        }
+
+        // MASSIF MONUMENTAL DE L'ÉPÉE D'AIRAIN (EHERNES SCHWERT) À L'HORIZON (Z = GOAL_Z - 25)
+        const mountainGroup = new THREE.Group();
+        const peakConfigs = [
+          { x: -38, w: 26, h: 52, z: -15 },
+          { x: -18, w: 22, h: 64, z: -8 },
+          { x: 0,   w: 28, h: 72, z: -22 },
+          { x: 20,  w: 24, h: 60, z: -10 },
+          { x: 40,  w: 26, h: 48, z: -18 }
+        ];
+
+        peakConfigs.forEach(function (p) {
+          const basePeak = new THREE.Mesh(new THREE.ConeGeometry(p.w, p.h, 6), matRock);
+          basePeak.position.set(p.x, p.h * 0.45, p.z);
+          mountainGroup.add(basePeak);
+
+          // Sommets enneigés éternels
+          const snowCap = new THREE.Mesh(new THREE.ConeGeometry(p.w * 0.48, p.h * 0.48, 6), matSnow);
+          snowCap.position.set(p.x, p.h * 0.72, p.z);
+          mountainGroup.add(snowCap);
+        });
+
+        // Portail Nain & Embarcadère de l'Ascension (Z = GOAL_Z)
+        const gateL = new THREE.Mesh(new THREE.BoxGeometry(3.2, 13, 3.5), matFort); gateL.position.set(-7.5, 6, 0);
+        const gateR = new THREE.Mesh(new THREE.BoxGeometry(3.2, 13, 3.5), matFort); gateR.position.set(7.5, 6, 0);
+        const gateTop = new THREE.Mesh(new THREE.BoxGeometry(19, 2.8, 3.8), matFort); gateTop.position.set(0, 12.5, 0);
+        const portalHalo = new THREE.Mesh(
+          new THREE.RingGeometry(3.6, 4.4, 24),
+          new THREE.MeshBasicMaterial({ color: 0xf0c97d, side: THREE.DoubleSide })
+        );
+        portalHalo.position.set(0, 5.2, 0);
+        mountainGroup.add(gateL, gateR, gateTop, portalHalo);
+        mountainGroup.position.set(0, 0, GOAL_Z);
+        scene.add(mountainGroup);
+      }
+      buildRiverWorld();
+
+      // 5. NAVIRE D'EXPÉDITION
+      const boat = new THREE.Group();
+      const hull = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.9, 4.8), matWood);
+      hull.position.y = 0.4; boat.add(hull);
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 4.2, 6), matWood);
+      mast.position.set(0, 2.4, 0.2); boat.add(mast);
+      const sail = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.4, 0.1), new THREE.MeshLambertMaterial({ color: 0xe6d8c3 }));
+      sail.position.set(0, 2.6, 0.2); boat.add(sail);
+
+      const windAura = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.7, 1.7, 5.4, 12, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.0, side: THREE.DoubleSide })
+      );
+      windAura.rotation.x = Math.PI / 2;
+      windAura.position.y = 0.8;
+      boat.add(windAura);
+      scene.add(boat);
+
+      // 6. ÉTAT DE L'EXPÉDITION & CONTRÔLES
+      const state = {
+        hullHp: 100,
+        ae: 28,
+        supplies: 100,
+        sailOpen: true,
+        boostTimer: 0,
+        invulnTimer: 0,
+        finished: false
+      };
+
+      function resetAct2() {
+        state.hullHp = 100;
+        state.ae = 28;
+        state.supplies = 100;
+        state.sailOpen = true;
+        state.boostTimer = 0;
+        state.invulnTimer = 0;
+        state.finished = false;
+        boat.position.set(0, 0, 0);
+        boat.rotation.set(0, 0, 0);
+        sail.scale.set(1, 1, 1);
+        supplies.forEach(function (s) { s.collected = false; s.mesh.visible = true; });
+        document.getElementById('btn-sail').classList.add('active');
+        document.getElementById('modal-overlay').classList.remove('show');
+        updateHUD();
+        logMsg('[Grand Fleuve] Remontez le courant vers les sommets de l\'Épée d\'Airain !');
+      }
+
+      function logMsg(t) { document.getElementById('dice-log').textContent = t; }
+
+      function updateHUD() {
+        document.getElementById('bar-coq').style.width = state.hullHp + '%';
+        document.getElementById('val-coq').textContent = state.hullHp + '%';
+        document.getElementById('bar-ae').style.width = ((state.ae / 30) * 100) + '%';
+        document.getElementById('val-ae').textContent = state.ae + '/30';
+        document.getElementById('bar-viv').style.width = Math.round(state.supplies) + '%';
+        document.getElementById('val-viv').textContent = Math.round(state.supplies) + '%';
+
+        const traveled = Math.min(Math.abs(GOAL_Z), Math.max(0, -boat.position.z));
+        const pct = (traveled / Math.abs(GOAL_Z)) * 100;
+        document.getElementById('exp-fill').style.width = pct + '%';
+        document.getElementById('dist-goal').textContent = 'Épée d\'Airain : ' + Math.max(0, Math.round(Math.abs(GOAL_Z) - traveled)) + ' m';
+
+        const regEl = document.getElementById('region-name');
+        const stepEl = document.getElementById('biome-step');
+        if (pct < 38) {
+          regEl.textContent = 'Plaines du Mittelreich';
+          stepEl.textContent = 'Eaux calmes de l\'Empire. Collectez les anneaux verts pour vos vivres.';
+        } else if (pct < 72) {
+          regEl.textContent = 'Montagnes Noires';
+          stepEl.textContent = 'Rapides resserrés ! Utilisez le Souffle d\'Éole (2× Tap) pour percer le courant.';
+        } else {
+          regEl.textContent = 'Pied de l\'Épée d\'Airain';
+          stepEl.textContent = 'Les pics enneigés de l\'Ehernes Schwert se dressent devant vous !';
+        }
+
+        const spd = state.boostTimer > 0 ? 17 : (state.sailOpen ? 10 : 6);
+        document.getElementById('speed-val').textContent = spd + ' nds';
+      }
+
+      // Sortilège double-tap : Souffle d'Éole
+      const joyZone = document.getElementById('joystick-zone');
+      const joyKnob = document.getElementById('joystick-knob');
+      let joyInput = { x: 0, y: 0 };
+      let joyTouchId = null;
+      let lastTap = 0;
+
+      function castWindSpell() {
+        if (state.finished) return;
+        if (state.ae < 5) {
+          logMsg('[Magie] Énergie Astrale insuffisante (5 AE requis) !');
+          return;
+        }
+        state.ae -= 5;
+        state.boostTimer = 3.5;
+        playSound('wind');
+        joyZone.classList.add('spell-flash');
+        setTimeout(function () { joyZone.classList.remove('spell-flash'); }, 450);
+        logMsg('[Sort Souffle d\'Éole] Vent astral dans les voiles (-5 AE) !');
+        updateHUD();
+      }
+
+      joyZone.addEventListener('touchstart', function (e) {
+        e.preventDefault();
+        const now = performance.now();
+        if (now - lastTap < 320) castWindSpell();
+        lastTap = now;
+        const t = e.changedTouches[0];
+        joyTouchId = t.identifier;
+        moveJoy(t.clientX, t.clientY);
+      }, { passive: false });
+
+      joyZone.addEventListener('dblclick', castWindSpell);
+
+      joyZone.addEventListener('touchmove', function (e) {
+        e.preventDefault();
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          if (e.changedTouches[i].identifier === joyTouchId) {
+            moveJoy(e.changedTouches[i].clientX, e.changedTouches[i].clientY);
+          }
+        }
+      }, { passive: false });
+
+      function endJoy(e) {
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          if (e.changedTouches[i].identifier === joyTouchId) {
+            joyTouchId = null;
+            joyInput = { x: 0, y: 0 };
+            joyKnob.style.transform = 'translate(0px, 0px)';
+          }
+        }
+      }
+      joyZone.addEventListener('touchend', endJoy);
+      joyZone.addEventListener('touchcancel', endJoy);
+
+      function moveJoy(cx, cy) {
+        const r = joyZone.getBoundingClientRect();
+        const maxR = r.width * 0.36;
+        let dx = cx - (r.left + r.width / 2);
+        let dy = cy - (r.top + r.height / 2);
+        const d = Math.hypot(dx, dy);
+        if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
+        joyKnob.style.transform = 'translate(' + dx + 'px, ' + dy + 'px)';
+        joyInput.x = dx / maxR;
+        joyInput.y = dy / maxR;
+      }
+
+      const keys = {};
+      window.addEventListener('keydown', function (e) {
+        keys[e.code] = true;
+        if (e.code === 'Space') castWindSpell();
+      });
+      window.addEventListener('keyup', function (e) { keys[e.code] = false; });
+
+      document.getElementById('btn-sail').addEventListener('click', function (e) {
+        state.sailOpen = !state.sailOpen;
+        sail.scale.y = state.sailOpen ? 1 : 0.25;
+        e.currentTarget.classList.toggle('active', state.sailOpen);
+        logMsg(state.sailOpen ? '[Navigation] Grand-voile hissée : vitesse maximale.' : '[Navigation] Voile réduite : maniabilité accrue dans les rapides.');
+      });
+
+      document.getElementById('btn-check3d20').addEventListener('click', function () {
+        const r1 = Math.ceil(Math.random() * 20), r2 = Math.ceil(Math.random() * 20), r3 = Math.ceil(Math.random() * 20);
+        const ok = (r1 <= 14 && r2 <= 14 && r3 <= 13);
+        if (ok) {
+          state.supplies = Math.min(100, state.supplies + 15);
+          state.ae = Math.min(30, state.ae + 4);
+          logMsg('[Orientation 3d20 : ' + r1 + '/' + r2 + '/' + r3 + '] Courant favorable trouvé (+15% vivres, +4 AE) !');
+        } else {
+          logMsg('[Orientation 3d20 : ' + r1 + '/' + r2 + '/' + r3 + '] Remous contraires sur le Grand Fleuve.');
+        }
+        updateHUD();
+      });
+
+      document.getElementById('btn-restart').addEventListener('click', resetAct2);
+
+      function endAct2(win, msg) {
+        state.finished = true;
+        playSound(win ? 'win' : 'crash');
+        document.getElementById('modal-title').textContent = win ? 'Acte II Complété !' : 'Expédition Interrompue !';
+        document.getElementById('modal-desc').textContent = msg;
+        document.getElementById('modal-stats').innerHTML =
+          'Coque : <strong>' + state.hullHp + '%</strong> • Vivres : <strong>' + Math.round(state.supplies) + '%</strong> • AE : <strong>' + state.ae + '/30</strong><br>' +
+          'Prochaine étape : <em>Acte III — L\'Ascension de l\'Épée d\'Airain vers Dère Creuse</em>';
+        document.getElementById('modal-overlay').classList.add('show');
+      }
+
+      resetAct2();
+      const clock = new THREE.Clock();
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.1);
+        const t = clock.getElapsedTime();
+
+        const pos = waterGeo.attributes.position.array;
+        for (let i = 0; i < pos.length; i += 3) {
+          pos[i + 1] = Math.sin(waterBase[i] * 0.25 + t * 2.2) * 0.16;
+        }
+        waterGeo.attributes.position.needsUpdate = true;
+
+        if (!state.finished) {
+          if (state.boostTimer > 0) {
+            state.boostTimer = Math.max(0, state.boostTimer - dt);
+            windAura.material.opacity = 0.28;
+          } else {
+            windAura.material.opacity = 0;
+          }
+          if (state.invulnTimer > 0) state.invulnTimer = Math.max(0, state.invulnTimer - dt);
+
+          // Consommation progressive des vivres
+          state.supplies = Math.max(0, state.supplies - dt * 1.45);
+          if (state.supplies <= 0) {
+            endAct2(false, 'Vos vivres sont épuisés avant d\'atteindre les contreforts de l\'Épée d\'Airain !');
+          }
+
+          let steerX = joyInput.x;
+          let throttleY = joyInput.y;
+          if (keys['KeyA'] || keys['ArrowLeft']) steerX -= 1;
+          if (keys['KeyD'] || keys['ArrowRight']) steerX += 1;
+          if (keys['KeyW'] || keys['ArrowUp']) throttleY -= 1;
+          if (keys['KeyS'] || keys['ArrowDown']) throttleY += 1;
+
+          const baseSpeed = state.boostTimer > 0 ? 18.0 : (state.sailOpen ? 10.5 : 6.8);
+          const forwardSpd = Math.max(4.5, baseSpeed - throttleY * 2.2);
+          const turnAgility = state.sailOpen ? 8.5 : 12.0;
+
+          boat.position.z -= forwardSpd * dt;
+          boat.position.x = THREE.MathUtils.clamp(boat.position.x + steerX * turnAgility * dt, -14.5, 14.5);
+
+          boat.rotation.z = THREE.MathUtils.lerp(boat.rotation.z, -steerX * 0.2, 0.15);
+          boat.rotation.y = THREE.MathUtils.lerp(boat.rotation.y, -steerX * 0.18, 0.15);
+          boat.position.y = Math.sin(t * 3.2) * 0.08;
+
+          // Transition atmosphérique vers l'Épée d'Airain
+          const progress = Math.min(1, Math.abs(boat.position.z) / Math.abs(GOAL_Z));
+          skyColor.setHex(0x2b4865).lerp(new THREE.Color(0x5b465e), progress * 0.75);
+          fog.color.copy(skyColor);
+
+          // Collecte des anneaux de ravitaillement / énergie astrale
+          for (let i = 0; i < supplies.length; i++) {
+            const sp = supplies[i];
+            if (!sp.collected) {
+              sp.mesh.rotation.y += dt * 2.5;
+              if (Math.hypot(sp.x - boat.position.x, sp.z - boat.position.z) < 2.4) {
+                sp.collected = true;
+                sp.mesh.visible = false;
+                state.supplies = Math.min(100, state.supplies + 22);
+                state.ae = Math.min(30, state.ae + 5);
+                playSound('pickup');
+                logMsg('[Ravitaillement] Caisse fluviale & ligne tellurique récupérées (+22% vivres, +5 AE) !');
+              }
+            }
+          }
+
+          // Collisions avec les récifs du Grand Fleuve
+          if (state.invulnTimer <= 0) {
+            for (let i = 0; i < rocks.length; i++) {
+              const rk = rocks[i];
+              if (Math.abs(rk.z - boat.position.z) < 3.0) {
+                if (Math.hypot(rk.x - boat.position.x, rk.z - boat.position.z) < rk.r + 0.85) {
+                  state.hullHp = Math.max(0, state.hullHp - 25);
+                  state.invulnTimer = 1.2;
+                  boat.position.z += 2.0;
+                  playSound('crash');
+                  logMsg('[Écueil] Votre quille racle un rocher du Grand Fleuve (-25% coque) !');
+                  if (state.hullHp <= 0) {
+                    endAct2(false, 'Votre embarcation a sombré dans les rapides des Montagnes Noires !');
+                  }
+                  break;
+                }
+              }
+            }
+          }
+
+          // Arrivée au Portail de l'Épée d'Airain
+          if (boat.position.z <= GOAL_Z) {
+            endAct2(true, 'Vous avez remonté tout le Grand Fleuve à travers le Mittelreich et atteint le portail nain au pied de l\'Épée d\'Airain !');
+          }
+
+          updateHUD();
+        }
+
+        camera.position.set(
+          THREE.MathUtils.lerp(camera.position.x, boat.position.x * 0.72, 0.12),
+          5.0,
+          boat.position.z + 9.2
+        );
+        camera.lookAt(boat.position.x, 1.8, boat.position.z - 10);
+
+        renderer.render(scene, camera);
+      }
+
+      window.addEventListener('resize', function () {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      animate();
+    })();
+  </script>
+</body>
+</html>
+
