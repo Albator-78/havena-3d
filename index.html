@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Havena & Dère Creuse — L'Œil Noir 3D</title>
+  <style>
+    :root {
+      --bg-abyss: #080d14;
+      --panel-bg: rgba(13, 20, 30, 0.88);
+      --gold: #f0c97d;
+      --gold-dim: #8c6d3f;
+      --parchment: #e8dcc5;
+      --parchment-muted: #b5a78e;
+      --blood: #d93838;
+      --astral: #3b82f6;
+      --emerald: #22c55e;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
+
+    html, body {
+      width: 100%; height: 100%; overflow-x: hidden;
+      background: var(--bg-abyss);
+      color: var(--parchment);
+      font-family: 'Georgia', 'Times New Roman', serif;
+    }
+
+    /* Toile de fond artistique procédurale (Havena -> Épée d'Airain -> Dère Creuse) */
+    #art-backdrop {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      z-index: 0; pointer-events: none;
+    }
+
+    .vignette {
+      position: fixed; inset: 0; z-index: 1; pointer-events: none;
+      background: radial-gradient(circle at 50% 35%, rgba(8, 13, 20, 0.15) 0%, rgba(6, 10, 16, 0.86) 100%);
+    }
+
+    /* Conteneur principal */
+    .app-shell {
+      position: relative; z-index: 10;
+      min-height: 100vh;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+      display: flex; flex-direction: column; justify-content: space-between; gap: 18px;
+    }
+
+    /* En-tête Héros & Blason */
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;
+      background: var(--panel-bg);
+      border: 1px solid var(--gold-dim);
+      border-radius: 14px;
+      padding: 14px 18px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(8px);
+    }
+
+    .title-block h1 {
+      font-size: clamp(1.25rem, 3.2vw, 1.95rem);
+      color: var(--gold);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      text-shadow: 0 2px 10px rgba(240, 201, 125, 0.35);
+    }
+
+    .title-block p {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      font-size: 0.8rem;
+      color: var(--parchment-muted);
+      margin-top: 3px;
+    }
+
+    /* Fiche d'état persistante (localStorage) */
+    .hero-sheet {
+      display: flex; align-items: center; gap: 14px;
+      background: rgba(8, 13, 20, 0.7);
+      border: 1px solid #594527;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+    }
+
+    .stat-pill { display: flex; flex-direction: column; gap: 3px; min-width: 78px; }
+    .stat-label { font-size: 0.66rem; font-weight: 700; display: flex; justify-content: space-between; }
+    .stat-bar { height: 6px; background: #1a2432; border-radius: 3px; overflow: hidden; border: 1px solid #3c4859; }
+    .fill-le { height: 100%; background: linear-gradient(90deg, #8f1d1d, var(--blood)); width: 100%; }
+    .fill-ae { height: 100%; background: linear-gradient(90deg, #1d4ed8, var(--astral)); width: 100%; }
+
+    .btn-icon {
+      background: #1a2534; color: var(--parchment);
+      border: 1px solid var(--gold-dim); border-radius: 8px;
+      padding: 7px 11px; font-size: 0.74rem; font-family: 'Segoe UI', system-ui, sans-serif;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .btn-icon:hover, .btn-icon.active { border-color: var(--gold); color: var(--gold); background: #2c2417; }
+
+    /* Carte Interactive d'Aventurie & Route de l'Expédition */
+    .expedition-map {
+      position: relative;
+      background: linear-gradient(135deg, rgba(24, 32, 44, 0.88), rgba(12, 18, 27, 0.92));
+      border: 1px solid var(--gold-dim);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(6px);
+    }
+
+    .map-caption {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.78rem; color: var(--gold); margin-bottom: 12px;
+      border-bottom: 1px solid rgba(140, 109, 63, 0.4); padding-bottom: 6px;
+    }
+
+    /* Frise visuelle des étapes */
+    .route-ribbon {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .node-step {
+      position: relative;
+      background: rgba(10, 15, 23, 0.85);
+      border: 1px solid #4e3f28;
+      border-radius: 10px;
+      padding: 8px 10px;
+      text-align: center;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .node-step.unlocked { border-color: var(--gold-dim); }
+    .node-step.completed { border-color: var(--emerald); background: rgba(16, 38, 28, 0.75); }
+    .node-step .step-num { font-size: 0.65rem; text-transform: uppercase; color: var(--gold); font-weight: 700; }
+    .node-step .step-loc { font-size: 0.78rem; font-weight: 700; color: var(--parchment); margin-top: 2px; }
+    .node-step .step-status { font-size: 0.64rem; color: var(--parchment-muted); margin-top: 3px; }
+
+    /* Grille des Cartes d'Actes Jouables */
+    .acts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+    }
+
+    .act-card {
+      position: relative;
+      display: flex; flex-direction: column; justify-content: space-between;
+      background: linear-gradient(180deg, rgba(22, 31, 45, 0.92) 0%, rgba(11, 16, 24, 0.96) 100%);
+      border: 1px solid var(--gold-dim);
+      border-radius: 12px;
+      padding: 15px;
+      text-decoration: none;
+      color: inherit;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      overflow: hidden;
+    }
+
+    .act-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--gold);
+      box-shadow: 0 10px 24px rgba(240, 201, 125, 0.18);
+    }
+
+    .act-badge {
+      display: inline-block;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      font-size: 0.66rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 3px 8px; border-radius: 6px;
+      background: rgba(240, 201, 125, 0.14);
+      border: 1px solid var(--gold-dim);
+      color: var(--gold);
+      margin-bottom: 8px;
+      width: fit-content;
+    }
+
+    .act-card h2 {
+      font-size: 1.05rem;
+      color: #fff3d6;
+      margin-bottom: 6px;
+    }
+
+    .act-card p {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      font-size: 0.77rem;
+      line-height: 1.45;
+      color: #c5d1de;
+      margin-bottom: 12px;
+    }
+
+    .act-meta {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      font-size: 0.68rem;
+      color: var(--parchment-muted);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding-top: 8px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+
+    .play-cta {
+      color: var(--gold);
+      font-weight: 700;
+      font-size: 0.75rem;
+    }
+
+    /* Pied de page lore */
+    footer {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      font-size: 0.72rem;
+      color: var(--parchment-muted);
+      background: var(--panel-bg);
+      border: 1px solid rgba(140, 109, 63, 0.45);
+      border-radius: 10px;
+      padding: 10px 16px;
+    }
+
+    @media (max-width: 720px) {
+      .route-ribbon { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Fresque panoramique Havena -> Épée d'Airain -> Dère Creuse -->
+  <canvas id="art-backdrop"></canvas>
+  <div class="vignette"></div>
+
+  <div class="app-shell">
+    <!-- En-tête -->
+    <header>
+      <div class="title-block">
+        <h1>Chroniques d'Havena & Dère Creuse</h1>
+        <p>L'Œil Noir (Das Schwarze Auge) • Expédition 3D Interactive de la Mer des Sept Vents au Cœur de Dère</p>
+      </div>
+
+      <div class="hero-sheet">
+        <div class="stat-pill">
+          <div class="stat-label"><span style="color:#f07171">LE (Vie)</span><span id="hud-le">35/35</span></div>
+          <div class="stat-bar"><div class="fill-le" id="bar-le"></div></div>
+        </div>
+        <div class="stat-pill">
+          <div class="stat-label"><span style="color:#6cb2ff">AE (Astral)</span><span id="hud-ae">30/30</span></div>
+          <div class="stat-bar"><div class="fill-ae" id="bar-ae"></div></div>
+        </div>
+        <button class="btn-icon" id="btn-ambient">🔇 Ambiance</button>
+        <button class="btn-icon" id="btn-reset" title="Réinitialiser la progression">↺</button>
+      </div>
+    </header>
+
+    <!-- Carte & Progression de l'Expédition -->
+    <main class="expedition-map">
+      <div class="map-caption">
+        <span>🧭 CARTE DE L'EXPÉDITION AVENTURIENNE</span>
+        <span id="codex-summary">Codex Faune & Flore : 0/6 espèces</span>
+      </div>
+
+      <div class="route-ribbon">
+        <div class="node-step unlocked" id="node-1a">
+          <div class="step-num">Étape I.1</div>
+          <div class="step-loc">Docks d'Havena</div>
+          <div class="step-status" id="status-1a">Prêt au départ</div>
+        </div>
+        <div class="node-step unlocked" id="node-1b">
+          <div class="step-num">Étape I.2</div>
+          <div class="step-loc">Ville Engloutie</div>
+          <div class="step-status" id="status-1b">Disponible</div>
+        </div>
+        <div class="node-step unlocked" id="node-2">
+          <div class="step-num">Acte II</div>
+          <div class="step-loc">Le Grand Fleuve</div>
+          <div class="step-status" id="status-2">Disponible</div>
+        </div>
+        <div class="node-step unlocked" id="node-3">
+          <div class="step-num">Acte III</div>
+          <div class="step-loc">Dère Creuse</div>
+          <div class="step-status" id="status-3">Disponible</div>
+        </div>
+      </div>
+
+      <!-- Cartes de lancement des 3 Actes -->
+      <section class="acts-grid">
+        <a class="act-card" href="./actes/acte1-docks/index.html" data-act="1a">
+          <div>
+            <span class="act-badge">Acte I • Chapitre 1</span>
+            <h2>Les Docks d'Havena</h2>
+            <p>Infiltrez les quais embrumés de la capitale portuaire sous l'Édit de Bannissement de la magie. Gérez les marées, esquivez les patrouilles de la Garde et embarquez sur votre navire.</p>
+          </div>
+          <div class="act-meta">
+            <span>Mécanique : Infiltration & 3d20</span>
+            <span class="play-cta">Jouer →</span>
+          </div>
+        </a>
+
+        <a class="act-card" href="./actes/acte1-ville-engloutie/index.html" data-act="1b">
+          <div>
+            <span class="act-badge">Acte I • Chapitre 2</span>
+            <h2>La Ville Engloutie</h2>
+            <p>Plongez dans les ruines submergées de la <em>Versunkene Stadt</em>. Échappez à la Sentinelle des profondeurs à travers les pontons pourris et les brumes verdâtres d'Efferd.</p>
+          </div>
+          <div class="act-meta">
+            <span>Mécanique : Poursuite & Marées</span>
+            <span class="play-cta">Jouer →</span>
+          </div>
+        </a>
+
+        <a class="act-card" href="./actes/acte2-grand-fleuve/index.html" data-act="2">
+          <div>
+            <span class="act-badge">Acte II • Navigation</span>
+            <h2>Remontée du Grand Fleuve</h2>
+            <p>Quittez Havena vers l'Est à travers le Mittelreich et les Montagnes Noires. Libérez votre magie astrale (<em>Souffle d'Éole</em>) pour franchir les rapides jusqu'à l'Épée d'Airain.</p>
+          </div>
+          <div class="act-meta">
+            <span>Mécanique : Barre & Magie Libre</span>
+            <span class="play-cta">Jouer →</span>
+          </div>
+        </a>
+
+        <a class="act-card" href="./actes/acte3-dere-creuse/index.html" data-act="3">
+          <div>
+            <span class="act-badge">Acte III • Abysses</span>
+            <h2>L'Épée d'Airain & Dère Creuse</h2>
+            <p>Gravissez les cols glacés de l'<em>Ehernes Schwert</em>, cataloguer la flore et la faune endémiques et descendez vers la voûte inversée éclairée par le Soleil Intérieur.</p>
+          </div>
+          <div class="act-meta">
+            <span>Mécanique : Survie & Codex</span>
+            <span class="play-cta">Jouer →</span>
+          </div>
+        </a>
+      </section>
+    </main>
+
+    <footer>
+      <span>Arborescence GitHub : <code>/index.html</code> + <code>/actes/*</code> • Optimisé Android Paysage & Tactile</span>
+      <span>Univers inspiré de <em>L'Œil Noir (Das Schwarze Auge)</em></span>
+    </footer>
+  </div>
+
+  <script>
+    // 1. PEINTURE PROCÉDURALE DE LA VISION ARTISTIQUE (HAVENA -> ÉPÉE D'AIRAIN -> SOLEIL INTÉRIEUR)
+    (function renderHavenaArtwork() {
+      const canvas = document.getElementById('art-backdrop');
+      const ctx = canvas.getContext('2d');
+      let w, h, t = 0;
+
+      const lanterns = Array.from({ length: 28 }, (_, i) => ({
+        xRatio: 0.04 + (i / 28) * 0.92,
+        yOffset: (Math.sin(i * 1.7) * 14),
+        phase: i * 0.8
+      }));
+
+      function resize() {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      function draw() {
+        t += 0.016;
+        ctx.clearRect(0, 0, w, h);
+
+        // Ciel crépusculaire brumeux d'Havena vers les lueurs astrales
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.68);
+        skyGrad.addColorStop(0, '#09111e');
+        skyGrad.addColorStop(0.45, '#16273d');
+        skyGrad.addColorStop(0.82, '#2d3f54');
+        skyGrad.addColorStop(1, '#4b4550');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Lune Mada & Halo du Soleil Intérieur à l'horizon Est
+        const moonX = w * 0.78, moonY = h * 0.2;
+        const moonGlow = ctx.createRadialGradient(moonX, moonY, 4, moonX, moonY, 130);
+        moonGlow.addColorStop(0, 'rgba(240, 201, 125, 0.45)');
+        moonGlow.addColorStop(0.5, 'rgba(130, 170, 220, 0.12)');
+        moonGlow.addColorStop(1, 'rgba(10, 16, 26, 0)');
+        ctx.fillStyle = moonGlow;
+        ctx.fillRect(0, 0, w, h * 0.65);
+
+        // Chaîne titanesque de l'Épée d'Airain en arrière-plan
+        const horizonY = h * 0.58;
+        ctx.fillStyle = '#121b28';
+        ctx.beginPath();
+        ctx.moveTo(0, horizonY);
+        const peaks = [0.08, 0.22, 0.36, 0.5, 0.64, 0.78, 0.92];
+        peaks.forEach((px, idx) => {
+          const peakH = h * (0.14 + (idx % 3) * 0.065);
+          ctx.lineTo(w * px, horizonY - peakH);
+          ctx.lineTo(w * (px + 0.07), horizonY - peakH * 0.42);
+        });
+        ctx.lineTo(w, horizonY);
+        ctx.closePath();
+        ctx.fill();
+
+        // Silhouettes des toits à colombages, flèches du temple d'Efferd et remparts d'Havena
+        ctx.fillStyle = '#0b111a';
+        const buildingCount = Math.max(18, Math.floor(w / 48));
+        const bw = w / buildingCount;
+        for (let i = 0; i < buildingCount; i++) {
+          const bh = 28 + Math.abs(Math.sin(i * 2.3)) * 56;
+          const bx = i * bw;
+          const by = horizonY - bh;
+          ctx.fillRect(bx, by, bw + 1, bh + 4);
+
+          // Toits pointus & flèches
+          ctx.beginPath();
+          ctx.moveTo(bx - 2, by);
+          ctx.lineTo(bx + bw * 0.5, by - (14 + (i % 4) * 7));
+          ctx.lineTo(bx + bw + 2, by);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Eaux sombres du Grand Fleuve et des canaux d'Havena
+        const seaGrad = ctx.createLinearGradient(0, horizonY, 0, h);
+        seaGrad.addColorStop(0, '#102233');
+        seaGrad.addColorStop(0.5, '#0b1724');
+        seaGrad.addColorStop(1, '#060b12');
+        ctx.fillStyle = seaGrad;
+        ctx.fillRect(0, horizonY, w, h - horizonY);
+
+        // Lanternes des quais et reflets ondulants dans l'eau
+        lanterns.forEach(l => {
+          const lx = w * l.xRatio;
+          const ly = horizonY - 6 + l.yOffset * 0.25;
+          const pulse = 0.75 + Math.sin(t * 2.5 + l.phase) * 0.25;
+
+          ctx.fillStyle = `rgba(255, 185, 75, ${0.85 * pulse})`;
+          ctx.beginPath();
+          ctx.arc(lx, ly, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Reflet vertical scintillant sur l'eau
+          for (let r = 1; r <= 7; r++) {
+            const ry = horizonY + r * 14;
+            const waveX = Math.sin(t * 2 + r + l.phase) * 4;
+            ctx.fillStyle = `rgba(240, 180, 80, ${(0.28 / r) * pulse})`;
+            ctx.fillRect(lx - 3 + waveX, ry, 6, 2.5);
+          }
+        });
+
+        // Nappe de brume côtière animée
+        const fogShift = Math.sin(t * 0.4) * 30;
+        const fogGrad = ctx.createLinearGradient(0, horizonY - 25, 0, horizonY + 45);
+        fogGrad.addColorStop(0, 'rgba(140, 165, 190, 0)');
+        fogGrad.addColorStop(0.5, 'rgba(140, 165, 190, 0.14)');
+        fogGrad.addColorStop(1, 'rgba(140, 165, 190, 0)');
+        ctx.fillStyle = fogGrad;
+        ctx.fillRect(fogShift - 30, horizonY - 25, w + 60, 70);
+
+        requestAnimationFrame(draw);
+      }
+      draw();
+    })();
+
+    // 2. GESTION DE LA PROGRESSION PERSISTANTE (LOCALSTORAGE)
+    function loadProgress() {
+      const le = localStorage.getItem('havena_le') || '35';
+      const ae = localStorage.getItem('havena_ae') || '30';
+      const codex = localStorage.getItem('havena_codex') || '0';
+
+      document.getElementById('hud-le').textContent = `${le}/35`;
+      document.getElementById('bar-le').style.width = `${(Number(le) / 35) * 100}%`;
+      document.getElementById('hud-ae').textContent = `${ae}/30`;
+      document.getElementById('bar-ae').style.width = `${(Number(ae) / 30) * 100}%`;
+      document.getElementById('codex-summary').textContent = `Codex Faune & Flore : ${codex}/6 espèces`;
+
+      ['1a', '1b', '2', '3'].forEach(id => {
+        const done = localStorage.getItem(`havena_act_${id}_done`) === 'true';
+        const node = document.getElementById(`node-${id}`);
+        const status = document.getElementById(`status-${id}`);
+        if (done && node && status) {
+          node.classList.add('completed');
+          status.textContent = '✓ Accompli';
+          status.style.color = '#4ade80';
+        }
+      });
+    }
+    loadProgress();
+
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      ['1a', '1b', '2', '3'].forEach(id => localStorage.removeItem(`havena_act_${id}_done`));
+      localStorage.setItem('havena_le', '35');
+      localStorage.setItem('havena_ae', '30');
+      localStorage.setItem('havena_codex', '0');
+      loadProgress();
+    });
+
+    // 3. NAPPE SONORE AMBIANTE DU PORT D'HAVENA (WEB AUDIO API)
+    let audioCtx = null, isPlaying = false, masterGain = null;
+    document.getElementById('btn-ambient').addEventListener('click', (e) => {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        audioCtx = new AC();
+        const bufferSize = audioCtx.sampleRate * 2;
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buffer;
+        noise.loop = true;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 340;
+
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.08;
+
+        noise.connect(filter);
+        filter.connect(masterGain);
+        masterGain.connect(audioCtx.destination);
+        noise.start();
+        isPlaying = true;
+        e.currentTarget.textContent = '🔊 Ambiance';
+        e.currentTarget.classList.add('active');
+      } else {
+        isPlaying = !isPlaying;
+        masterGain.gain.value = isPlaying ? 0.08 : 0;
+        e.currentTarget.textContent = isPlaying ? '🔊 Ambiance' : '🔇 Ambiance';
+        e.currentTarget.classList.toggle('active', isPlaying);
+      }
+    });
+  </script>
+</body>
+</html>
