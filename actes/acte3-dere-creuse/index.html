@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Havena 3D — Acte III : L'Épée d'Airain & Dère Creuse</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #0c121a; color: #e8dcc5;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      touch-action: none;
+    }
+    #canvas-container { position: fixed; inset: 0; width: 100%; height: 100%; }
+
+    /* HUD Supérieur */
+    .hud-top {
+      position: fixed;
+      top: max(8px, env(safe-area-inset-top));
+      left: max(8px, env(safe-area-inset-left));
+      right: max(8px, env(safe-area-inset-right));
+      display: flex; justify-content: space-between; align-items: flex-start;
+      pointer-events: none; z-index: 20; gap: 8px;
+    }
+    .hero-hud {
+      pointer-events: auto;
+      background: rgba(13, 18, 28, 0.9);
+      border: 1px solid #9c7a44; border-radius: 10px;
+      padding: 6px 10px; min-width: 185px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.65);
+    }
+    .hero-title { font-size: 0.74rem; font-weight: 700; color: #f0c97d; display: flex; justify-content: space-between; margin-bottom: 3px; }
+    .bar-wrap { display: flex; align-items: center; gap: 5px; font-size: 0.62rem; font-weight: 700; margin-top: 2px; }
+    .bar-bg { flex: 1; height: 6px; background: #1a2433; border-radius: 3px; overflow: hidden; border: 1px solid #3c4b63; }
+    .bar-le   { width: 100%; height: 100%; background: #d93838; transition: width 0.2s; }
+    .bar-ae   { width: 100%; height: 100%; background: #3b82f6; transition: width 0.2s; }
+    .bar-chal { width: 100%; height: 100%; background: #f59e0b; transition: width 0.2s; }
+
+    /* Progression Strates & Bestiaire */
+    .strata-box {
+      pointer-events: auto;
+      background: rgba(13, 18, 28, 0.9);
+      border: 1px solid #9c7a44; border-radius: 10px;
+      padding: 6px 10px; max-width: 280px; width: 100%;
+      font-size: 0.67rem; line-height: 1.3;
+    }
+    .strata-header { display: flex; justify-content: space-between; font-weight: 700; color: #f0c97d; margin-bottom: 4px; }
+    .strata-track {
+      position: relative; width: 100%; height: 8px; background: #162230;
+      border-radius: 4px; border: 1px solid #4e637a; overflow: hidden;
+    }
+    .strata-fill { height: 100%; background: linear-gradient(90deg, #93c5fd, #a855f7, #f59e0b); width: 0%; transition: width 0.15s; }
+    #eco-info { color: #d5e2f0; margin-top: 4px; font-size: 0.64rem; }
+
+    .top-right-controls { pointer-events: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+    button {
+      background: #192536; color: #f3e6ce; border: 1px solid #755b33;
+      border-radius: 7px; padding: 6px 9px; font-size: 0.7rem; font-weight: 600; cursor: pointer;
+    }
+    button:active { transform: scale(0.95); }
+    button.active { background: #4a381d; border-color: #f0c97d; color: #ffe5ad; }
+
+    /* Joystick Tactile */
+    #joystick-zone {
+      position: fixed;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      left: max(18px, env(safe-area-inset-left));
+      width: 110px; height: 110px; border-radius: 50%;
+      background: rgba(16, 24, 38, 0.55);
+      border: 2px solid rgba(240, 201, 125, 0.55);
+      z-index: 25; display: flex; align-items: center; justify-content: center;
+    }
+    #joystick-zone.spell-flash { border-color: #f97316; box-shadow: 0 0 22px rgba(249, 115, 22, 0.9); }
+    #joystick-knob {
+      width: 42px; height: 42px; border-radius: 50%;
+      background: #d4a656; border: 2px solid #fff3d6; pointer-events: none;
+    }
+    .joy-hint { position: absolute; bottom: -16px; font-size: 0.6rem; color: #fdba74; white-space: nowrap; }
+
+    /* Actions droite */
+    #player-actions {
+      position: fixed;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      right: max(18px, env(safe-area-inset-right));
+      display: flex; gap: 10px; z-index: 25;
+    }
+    .circle-btn {
+      width: 54px; height: 54px; border-radius: 50%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-size: 0.62rem; padding: 0;
+    }
+    .circle-btn span { font-size: 1.15rem; line-height: 1.1; }
+
+    #dice-log {
+      position: fixed;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      left: 50%; transform: translateX(-50%);
+      background: rgba(10, 15, 24, 0.92);
+      border: 1px solid #6e5530; border-radius: 8px;
+      padding: 6px 12px; font-size: 0.69rem; color: #e8dcc5;
+      z-index: 20; pointer-events: none; white-space: nowrap;
+      max-width: 88vw; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    /* Écran Fin Acte III */
+    #modal-overlay {
+      position: fixed; inset: 0; background: rgba(7, 10, 18, 0.88);
+      display: none; align-items: center; justify-content: center;
+      z-index: 50; padding: 16px;
+    }
+    #modal-overlay.show { display: flex; }
+    .modal-card {
+      background: #141c2b; border: 2px solid #c99b49; border-radius: 14px;
+      padding: 20px; max-width: 450px; width: 100%; text-align: center;
+    }
+    .modal-card h2 { color: #f0c97d; font-size: 1.1rem; margin-bottom: 8px; text-transform: uppercase; }
+    .modal-card p { font-size: 0.82rem; color: #cfdbe6; line-height: 1.45; margin-bottom: 14px; }
+    .modal-stats {
+      background: rgba(0,0,0,0.35); border: 1px solid #4e3f27; border-radius: 8px;
+      padding: 8px; margin-bottom: 14px; font-size: 0.74rem; color: #f3e6ce;
+    }
+    .modal-btn { padding: 10px 18px; font-size: 0.85rem; border-color: #f0c97d; }
+
+    @media (orientation: landscape) and (max-height: 500px) {
+      .hero-hud { padding: 4px 8px; min-width: 160px; }
+      .strata-box { padding: 4px 8px; max-width: 265px; }
+      #joystick-zone { width: 90px; height: 90px; bottom: 12px; }
+      #joystick-knob { width: 34px; height: 34px; }
+      .circle-btn { width: 46px; height: 46px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="canvas-container"></div>
+
+  <!-- HUD Supérieur -->
+  <div class="hud-top">
+    <div class="hero-hud">
+      <div class="hero-title"><span>Aventurier • Acte III</span><span id="codex-count">Espèces : 0/6</span></div>
+      <div class="bar-wrap"><span style="color:#f07171">LE</span><div class="bar-bg"><div class="bar-le" id="bar-le"></div></div><span id="val-le">35/35</span></div>
+      <div class="bar-wrap"><span style="color:#6cb2ff">AE</span><div class="bar-bg"><div class="bar-ae" id="bar-ae"></div></div><span id="val-ae">30/30</span></div>
+      <div class="bar-wrap"><span style="color:#fbbf24">CHAL</span><div class="bar-bg"><div class="bar-chal" id="bar-chal"></div></div><span id="val-chal">100%</span></div>
+    </div>
+
+    <div class="strata-box">
+      <div class="strata-header">
+        <span id="strata-name">Cols de l'Épée d'Airain</span>
+        <span id="dist-goal">Cœur : 380 m</span>
+      </div>
+      <div class="strata-track"><div class="strata-fill" id="strata-fill"></div></div>
+      <div id="eco-info">Flore : Pins d'Airain & Lichen de Cuivre • Faune : Bouquetins d'Airain</div>
+    </div>
+
+    <div class="top-right-controls">
+      <button id="btn-landscape">⛶ Paysage</button>
+      <button id="btn-audio">🔇 Son</button>
+    </div>
+  </div>
+
+  <!-- Joystick Tactile -->
+  <div id="joystick-zone">
+    <div id="joystick-knob"></div>
+    <div class="joy-hint">2× Tap : Flamme d'Ingerimm (5 AE)</div>
+  </div>
+
+  <!-- Actions -->
+  <div id="player-actions">
+    <button class="circle-btn active" id="btn-harvest"><span>🌿</span>Récolte</button>
+    <button class="circle-btn" id="btn-check3d20"><span>🎲</span>Faune/Flore</button>
+  </div>
+
+  <div id="dice-log">[Acte III] Franchissez les cols de l'Épée d'Airain vers les abysses de Dère Creuse !</div>
+
+  <!-- Écran Fin Acte III -->
+  <div id="modal-overlay">
+    <div class="modal-card">
+      <h2 id="modal-title">Sanctuaire de Dère Creuse Atteint !</h2>
+      <p id="modal-desc"></p>
+      <div class="modal-stats" id="modal-stats"></div>
+      <button class="modal-btn active" id="btn-restart">Rejouer l'Acte III</button>
+    </div>
+  </div>
+
+  <!-- Three.js UMD compatible file:// et Spck Editor -->
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+
+  <script>
+    (function () {
+      if (typeof THREE === 'undefined') {
+        document.getElementById('dice-log').textContent = '[Erreur] Three.js non chargé.';
+        return;
+      }
+
+      // 1. AUDIO PROCÉDURAL WEB AUDIO API (Vent des cimes -> Résonance souterraine)
+      let audioCtx = null;
+      let audioEnabled = false;
+      let windGain = null;
+      let windFilter = null;
+
+      function initAudio() {
+        if (audioCtx) return;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        audioCtx = new AC();
+
+        const bufSize = audioCtx.sampleRate * 2;
+        const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buf;
+        noise.loop = true;
+
+        windFilter = audioCtx.createBiquadFilter();
+        windFilter.type = 'bandpass';
+        windFilter.frequency.value = 520;
+        windFilter.Q.value = 1.4;
+
+        windGain = audioCtx.createGain();
+        windGain.gain.value = 0.08;
+
+        noise.connect(windFilter);
+        windFilter.connect(windGain);
+        windGain.connect(audioCtx.destination);
+        noise.start();
+        audioEnabled = true;
+      }
+
+      function playSound(type) {
+        if (!audioEnabled || !audioCtx) return;
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        if (type === 'fire') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(190, now);
+          osc.frequency.exponentialRampToValueAtTime(520, now + 0.45);
+          gain.gain.setValueAtTime(0.24, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(now); osc.stop(now + 0.5);
+        } else if (type === 'harvest') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(620, now);
+          osc.frequency.setValueAtTime(930, now + 0.14);
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(now); osc.stop(now + 0.38);
+        } else if (type === 'hit') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(110, now);
+          osc.frequency.exponentialRampToValueAtTime(42, now + 0.3);
+          gain.gain.setValueAtTime(0.26, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(now); osc.stop(now + 0.34);
+        } else if (type === 'win') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.setValueAtTime(659, now + 0.2);
+          osc.frequency.setValueAtTime(880, now + 0.4);
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(now); osc.stop(now + 0.88);
+        }
+      }
+
+      document.getElementById('btn-audio').addEventListener('click', function (e) {
+        if (!audioCtx) {
+          initAudio();
+          e.currentTarget.textContent = '🔊 Son';
+          e.currentTarget.classList.add('active');
+        } else {
+          audioEnabled = !audioEnabled;
+          if (windGain) windGain.gain.value = audioEnabled ? 0.08 : 0;
+          e.currentTarget.textContent = audioEnabled ? '🔊 Son' : '🔇 Son';
+          e.currentTarget.classList.toggle('active', audioEnabled);
+        }
+      });
+
+      // 2. SCÈNE WEBGL ALLÉGÉE (Android / Spck Editor)
+      const container = document.getElementById('canvas-container');
+      let renderer;
+      try {
+        renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+      } catch (e) {
+        document.getElementById('dice-log').textContent = '[Erreur WebGL] Rendu 3D indisponible.';
+        return;
+      }
+
+      const scene = new THREE.Scene();
+      const skyColor = new THREE.Color(0x3a526e);
+      scene.background = skyColor;
+      const fog = new THREE.FogExp2(0x47607d, 0.015);
+      scene.fog = fog;
+
+      const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.3, 240);
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      container.appendChild(renderer.domElement);
+
+      document.getElementById('btn-landscape').addEventListener('click', async function (e) {
+        try {
+          if (!document.fullscreenElement) {
+            await document.documentElement.requestFullscreen();
+            if (screen.orientation && screen.orientation.lock) {
+              await screen.orientation.lock('landscape').catch(function () {});
+            }
+            e.currentTarget.classList.add('active');
+          } else {
+            await document.exitFullscreen();
+            e.currentTarget.classList.remove('active');
+          }
+        } catch (_) {}
+      });
+
+      const hemiLight = new THREE.HemisphereLight(0xbcd4f0, 0x262b38, 1.0);
+      scene.add(hemiLight);
+      const mainLight = new THREE.DirectionalLight(0xfff0d4, 1.15);
+      mainLight.position.set(18, 42, -25);
+      scene.add(mainLight);
+
+      // 3. SENTIER DES COLS -> FAILLES -> DÈRE CREUSE (380 m)
+      const GOAL_Z = -380;
+      const pathGeo = new THREE.PlaneGeometry(34, 430, 14, 52);
+      pathGeo.rotateX(-Math.PI / 2);
+      const pathMat = new THREE.MeshLambertMaterial({ color: 0x5c6775, flatShading: true });
+      const pathMesh = new THREE.Mesh(pathGeo, pathMat);
+      pathMesh.position.z = -185;
+      scene.add(pathMesh);
+
+      // Matériaux Flore & Faune Endémiques
+      const matIceRock = new THREE.MeshLambertMaterial({ color: 0x4b5869 });
+      const matSnow = new THREE.MeshLambertMaterial({ color: 0xeaf2f8 });
+      const matPineSnow = new THREE.MeshLambertMaterial({ color: 0x24473d });
+      const matEdelweiss = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+      const matMossGlow = new THREE.MeshBasicMaterial({ color: 0x2dd4bf });
+      const matShroomCap = new THREE.MeshBasicMaterial({ color: 0xc084fc });
+      const matShroomStem = new THREE.MeshLambertMaterial({ color: 0x94a3b8 });
+      const matCreature = new THREE.MeshLambertMaterial({ color: 0x7c2d12 });
+      const matCrystalBeast = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+      const matInnerSun = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+
+      const floraItems = []; // { mesh, x, z, name, type, harvested }
+      const faunaList = [];  // { mesh, x, z, baseX, phase, speed, kind }
+
+      function buildHollowDereWorld() {
+        // Falaises de l'Épée d'Airain (0 -> -250) puis Voûte Souterraine de Dère Creuse (-250 -> -380)
+        for (let z = 10; z > GOAL_Z - 20; z -= 15) {
+          const isHollow = z < -245;
+          [-16.5, 16.5].forEach(function (sideX) {
+            const h = 14 + Math.random() * 8;
+            const cliff = new THREE.Mesh(new THREE.BoxGeometry(8, h, 16), isHollow ? new THREE.MeshLambertMaterial({ color: 0x261d36 }) : matIceRock);
+            cliff.position.set(sideX, h * 0.45, z);
+            scene.add(cliff);
+
+            if (!isHollow) {
+              // Neige éternelle sur les crêtes
+              const cap = new THREE.Mesh(new THREE.BoxGeometry(8.2, 1.5, 16.2), matSnow);
+              cap.position.set(sideX, h * 0.9, z);
+              scene.add(cap);
+            }
+          });
+
+          // Voûte rocheuse inversée au-dessus de Dère Creuse (Z < -245)
+          if (isHollow) {
+            const ceiling = new THREE.Mesh(new THREE.BoxGeometry(42, 3, 16), new THREE.MeshLambertMaterial({ color: 0x1e162b }));
+            ceiling.position.set(0, 19, z);
+            scene.add(ceiling);
+
+            // Stalactites & Lianes de Feu suspendues à la voûte
+            const vine = new THREE.Mesh(new THREE.ConeGeometry(0.5, 5.5, 5), new THREE.MeshBasicMaterial({ color: 0xf97316 }));
+            vine.rotation.x = Math.PI;
+            vine.position.set((Math.random() - 0.5) * 24, 15.5, z);
+            scene.add(vine);
+          }
+        }
+
+        // GÉNÉRATION DE LA FLORE ENDÉMIQUE PAR STRATE
+        for (let z = -18; z > GOAL_Z + 18; z -= 15) {
+          const fx = (Math.random() - 0.5) * 22;
+          const g = new THREE.Group();
+
+          if (z > -130) {
+            // Strate 1 : Pins d'Airain & Edelweiss de Praios
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.4, 2.2, 6), new THREE.MeshLambertMaterial({ color: 0x452c1e }));
+            trunk.position.y = 1.1; g.add(trunk);
+            const foliage = new THREE.Mesh(new THREE.ConeGeometry(1.6, 3.8, 6), matPineSnow);
+            foliage.position.y = 3.2; g.add(foliage);
+            const flower = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 0), matEdelweiss);
+            flower.position.set(1.1, 0.5, 0.6); g.add(flower);
+
+            floraItems.push({ mesh: flower, x: fx + 1.1, z: z + 0.6, name: 'Edelweiss de Praios', bonus: 'le', harvested: false });
+          } else if (z > -250) {
+            // Strate 2 : Cristaux de Lichen & Mousses Bioluminescentes des Failles
+            const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.3, 0), matIceRock);
+            rock.position.y = 0.8; g.add(rock);
+            const moss = new THREE.Mesh(new THREE.SphereGeometry(0.55, 8, 8), matMossGlow);
+            moss.position.set(0, 1.7, 0); g.add(moss);
+
+            floraItems.push({ mesh: moss, x: fx, z: z, name: 'Mousse Bioluminescente', bonus: 'chal', harvested: false });
+          } else {
+            // Strate 3 : Champignons Géants Astrals de Dère Creuse
+            const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.55, 3.4, 7), matShroomStem);
+            stem.position.y = 1.7; g.add(stem);
+            const cap = new THREE.Mesh(new THREE.ConeGeometry(2.1, 1.4, 8), matShroomCap);
+            cap.position.y = 3.6; g.add(cap);
+
+            floraItems.push({ mesh: cap, x: fx, z: z, name: 'Champignon Astral Géant', bonus: 'ae', harvested: false });
+          }
+
+          g.position.set(fx, 0, z);
+          scene.add(g);
+        }
+
+        // GÉNÉRATION DE LA FAUNE ENDÉMIQUE MOBILE PAR STRATE
+        for (let z = -28; z > GOAL_Z + 22; z -= 20) {
+          const bx = (Math.random() - 0.5) * 14;
+          const creature = new THREE.Group();
+          let kind = '';
+
+          if (z > -130) {
+            // Bouquetin d'Airain aux cornes minérales
+            kind = 'Bouquetin d\'Airain';
+            const body = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.9, 1.8), matCreature);
+            body.position.y = 0.85; creature.add(body);
+            const hornL = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.9, 5), matEdelweiss);
+            hornL.position.set(-0.25, 1.65, -0.6); hornL.rotation.x = -0.4; creature.add(hornL);
+            const hornR = hornL.clone(); hornR.position.x = 0.25; creature.add(hornR);
+          } else if (z > -250) {
+            // Rampant Cristallin des Failles
+            kind = 'Rampant des Failles';
+            const shell = new THREE.Mesh(new THREE.OctahedronGeometry(1.15, 0), matCrystalBeast);
+            shell.position.y = 0.9; creature.add(shell);
+          } else {
+            // Léviathan Volant de Dère Creuse (raie lumineuse planant dans les airs)
+            kind = 'Léviathan de Dère Creuse';
+            const wing = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.25, 2.2), matCrystalBeast);
+            wing.position.y = 4.5; creature.add(wing);
+          }
+
+          creature.position.set(bx, 0, z);
+          scene.add(creature);
+          faunaList.push({
+            mesh: creature, baseX: bx, x: bx, z: z,
+            phase: Math.random() * Math.PI * 2,
+            speed: 2.2 + Math.random() * 1.4,
+            kind: kind
+          });
+        }
+
+        // LE SOLEIL INTÉRIEUR & LE SANCTUAIRE DU CŒUR DE DÈRE CREUSE (Z = GOAL_Z)
+        const coreGroup = new THREE.Group();
+        const innerSun = new THREE.Mesh(new THREE.SphereGeometry(7.5, 20, 20), matInnerSun);
+        innerSun.position.set(0, 10, -18);
+        coreGroup.add(innerSun);
+
+        const coreHalo = new THREE.Mesh(
+          new THREE.RingGeometry(8.5, 11.5, 32),
+          new THREE.MeshBasicMaterial({ color: 0xf97316, side: THREE.DoubleSide, transparent: true, opacity: 0.7 })
+        );
+        coreHalo.position.set(0, 10, -18);
+        coreGroup.add(coreHalo);
+
+        const altar = new THREE.Mesh(new THREE.CylinderGeometry(4.5, 5.5, 1.2, 12), matMossGlow);
+        altar.position.set(0, 0.6, 0);
+        coreGroup.add(altar);
+
+        coreGroup.position.set(0, 0, GOAL_Z);
+        scene.add(coreGroup);
+      }
+      buildHollowDereWorld();
+
+      // 4. PERSONNAGE EXPLORATEUR
+      const player = new THREE.Group();
+      const cloak = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.35, 0.45), new THREE.MeshLambertMaterial({ color: 0x264653 }));
+      cloak.position.y = 1.05; player.add(cloak);
+      const hood = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 10), new THREE.MeshLambertMaterial({ color: 0xe9c46a }));
+      hood.position.y = 1.9; player.add(hood);
+
+      const fireAura = new THREE.Mesh(
+        new THREE.SphereGeometry(1.9, 14, 14),
+        new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.0, wireframe: true })
+      );
+      fireAura.position.y = 1.1;
+      player.add(fireAura);
+      scene.add(player);
+
+      // 5. ÉTAT DU JEU & CONTRÔLES
+      const state = {
+        le: 35,
+        ae: 30,
+        heat: 100,
+        fireTimer: 0,
+        invulnTimer: 0,
+        codexCount: 0,
+        finished: false
+      };
+
+      function resetAct3() {
+        state.le = 35;
+        state.ae = 30;
+        state.heat = 100;
+        state.fireTimer = 0;
+        state.invulnTimer = 0;
+        state.codexCount = 0;
+        state.finished = false;
+        player.position.set(0, 0, 0);
+        floraItems.forEach(function (f) { f.harvested = false; f.mesh.visible = true; });
+        document.getElementById('modal-overlay').classList.remove('show');
+        updateHUD();
+        logMsg('[Épée d\'Airain] Gravissez les cols glacés et étudiez la flore et la faune endémiques !');
+      }
+
+      function logMsg(t) { document.getElementById('dice-log').textContent = t; }
+
+      function updateHUD() {
+        document.getElementById('bar-le').style.width = ((state.le / 35) * 100) + '%';
+        document.getElementById('val-le').textContent = state.le + '/35';
+        document.getElementById('bar-ae').style.width = ((state.ae / 30) * 100) + '%';
+        document.getElementById('val-ae').textContent = state.ae + '/30';
+        document.getElementById('bar-chal').style.width = Math.round(state.heat) + '%';
+        document.getElementById('val-chal').textContent = Math.round(state.heat) + '%';
+        document.getElementById('codex-count').textContent = 'Espèces : ' + state.codexCount + '/6';
+
+        const traveled = Math.min(Math.abs(GOAL_Z), Math.max(0, -player.position.z));
+        const pct = (traveled / Math.abs(GOAL_Z)) * 100;
+        document.getElementById('strata-fill').style.width = pct + '%';
+        document.getElementById('dist-goal').textContent = 'Cœur : ' + Math.max(0, Math.round(Math.abs(GOAL_Z) - traveled)) + ' m';
+
+        const sName = document.getElementById('strata-name');
+        const eInfo = document.getElementById('eco-info');
+        if (traveled < 130) {
+          sName.textContent = 'Cols de l\'Épée d\'Airain';
+          eInfo.textContent = 'Flore : Pins d\'Airain, Edelweiss • Faune : Bouquetins d\'Airain';
+        } else if (traveled < 250) {
+          sName.textContent = 'Failles Cyclopéennes';
+          eInfo.textContent = 'Flore : Mousses Bioluminescentes • Faune : Rampants des Failles';
+        } else {
+          sName.textContent = 'Dère Creuse (Hohldere)';
+          eInfo.textContent = 'Flore : Champignons Astrals • Faune : Léviathans du Soleil Intérieur';
+        }
+      }
+
+      // Sortilège double-tap : Flamme d'Ingerimm
+      const joyZone = document.getElementById('joystick-zone');
+      const joyKnob = document.getElementById('joystick-knob');
+      let joyInput = { x: 0, y: 0 };
+      let joyTouchId = null;
+      let lastTap = 0;
+
+      function castFireAura() {
+        if (state.finished) return;
+        if (state.ae < 5) {
+          logMsg('[Magie] Énergie Astrale insuffisante (5 AE requis) !');
+          return;
+        }
+        state.ae -= 5;
+        state.fireTimer = 4.5;
+        state.heat = Math.min(100, state.heat + 35);
+        playSound('fire');
+        joyZone.classList.add('spell-flash');
+        setTimeout(function () { joyZone.classList.remove('spell-flash'); }, 450);
+        logMsg('[Sort Flamme d\'Ingerimm] Chaleur élémentaire invoquée (+35% Chaleur, -5 AE) !');
+        updateHUD();
+      }
+
+      joyZone.addEventListener('touchstart', function (e) {
+        e.preventDefault();
+        const now = performance.now();
+        if (now - lastTap < 320) castFireAura();
+        lastTap = now;
+        const t = e.changedTouches[0];
+        joyTouchId = t.identifier;
+        moveJoy(t.clientX, t.clientY);
+      }, { passive: false });
+
+      joyZone.addEventListener('dblclick', castFireAura);
+
+      joyZone.addEventListener('touchmove', function (e) {
+        e.preventDefault();
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          if (e.changedTouches[i].identifier === joyTouchId) {
+            moveJoy(e.changedTouches[i].clientX, e.changedTouches[i].clientY);
+          }
+        }
+      }, { passive: false });
+
+      function endJoy(e) {
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          if (e.changedTouches[i].identifier === joyTouchId) {
+            joyTouchId = null;
+            joyInput = { x: 0, y: 0 };
+            joyKnob.style.transform = 'translate(0px, 0px)';
+          }
+        }
+      }
+      joyZone.addEventListener('touchend', endJoy);
+      joyZone.addEventListener('touchcancel', endJoy);
+
+      function moveJoy(cx, cy) {
+        const r = joyZone.getBoundingClientRect();
+        const maxR = r.width * 0.36;
+        let dx = cx - (r.left + r.width / 2);
+        let dy = cy - (r.top + r.height / 2);
+        const d = Math.hypot(dx, dy);
+        if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
+        joyKnob.style.transform = 'translate(' + dx + 'px, ' + dy + 'px)';
+        joyInput.x = dx / maxR;
+        joyInput.y = dy / maxR;
+      }
+
+      const keys = {};
+      window.addEventListener('keydown', function (e) {
+        keys[e.code] = true;
+        if (e.code === 'Space') castFireAura();
+      });
+      window.addEventListener('keyup', function (e) { keys[e.code] = false; });
+
+      // Bouton Récolte Botanique
+      document.getElementById('btn-harvest').addEventListener('click', function () {
+        let found = false;
+        for (let i = 0; i < floraItems.length; i++) {
+          const fl = floraItems[i];
+          if (!fl.harvested && Math.hypot(fl.x - player.position.x, fl.z - player.position.z) < 4.5) {
+            fl.harvested = true;
+            fl.mesh.visible = false;
+            state.codexCount = Math.min(6, state.codexCount + 1);
+            if (fl.bonus === 'le') state.le = Math.min(35, state.le + 6);
+            if (fl.bonus === 'chal') state.heat = Math.min(100, state.heat + 25);
+            if (fl.bonus === 'ae') state.ae = Math.min(30, state.ae + 8);
+            playSound('harvest');
+            logMsg('[Botanique] ' + fl.name + ' récolté ! Vitalité/AE restaurées.');
+            found = true;
+            break;
+          }
+        }
+        if (!found) logMsg('[Botanique] Approchez-vous d\'une plante lumineuse pour la récolter.');
+        updateHUD();
+      });
+
+      // Épreuve 3d20 Connaissance Faune & Flore
+      document.getElementById('btn-check3d20').addEventListener('click', function () {
+        const r1 = Math.ceil(Math.random() * 20), r2 = Math.ceil(Math.random() * 20), r3 = Math.ceil(Math.random() * 20);
+        const ok = (r1 <= 14 && r2 <= 14 && r3 <= 13);
+        if (ok) {
+          state.codexCount = Math.min(6, state.codexCount + 1);
+          state.ae = Math.min(30, state.ae + 4);
+          logMsg('[Faune & Flore 3d20 : ' + r1 + '/' + r2 + '/' + r3 + '] Observation réussie (+1 Espèce au Codex, +4 AE) !');
+        } else {
+          logMsg('[Faune & Flore 3d20 : ' + r1 + '/' + r2 + '/' + r3 + '] L\'écosystème des profondeurs reste mystérieux.');
+        }
+        updateHUD();
+      });
+
+      document.getElementById('btn-restart').addEventListener('click', resetAct3);
+
+      function endAct3(win, msg) {
+        state.finished = true;
+        playSound(win ? 'win' : 'hit');
+        document.getElementById('modal-title').textContent = win ? 'Acte III & Campagne Complétés !' : 'Expédition Perdue dans les Abysses !';
+        document.getElementById('modal-desc').textContent = msg;
+        document.getElementById('modal-stats').innerHTML =
+          'Vitalité : <strong>' + state.le + '/35 LE</strong> • AE : <strong>' + state.ae + '/30</strong> • Espèces cataloguées : <strong>' + state.codexCount + '/6</strong><br>' +
+          '<em>Vous avez relié Havena, le Grand Fleuve, l\'Épée d\'Airain et le Cœur de Dère Creuse !</em>';
+        document.getElementById('modal-overlay').classList.add('show');
+      }
+
+      resetAct3();
+      const clock = new THREE.Clock();
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.1);
+        const t = clock.getElapsedTime();
+
+        if (!state.finished) {
+          if (state.fireTimer > 0) {
+            state.fireTimer = Math.max(0, state.fireTimer - dt);
+            fireAura.material.opacity = 0.45;
+            fireAura.rotation.y += dt * 3;
+          } else {
+            fireAura.material.opacity = 0;
+          }
+          if (state.invulnTimer > 0) state.invulnTimer = Math.max(0, state.invulnTimer - dt);
+
+          const traveled = Math.abs(player.position.z);
+          const progress = Math.min(1, traveled / Math.abs(GOAL_Z));
+
+          // Gestion thermique : froid intense sur l'Épée d'Airain, chaleur douce près du Soleil Intérieur
+          if (traveled < 245 && state.fireTimer <= 0) {
+            state.heat = Math.max(0, state.heat - dt * 2.1);
+            if (state.heat <= 0) {
+              endAct3(false, 'Le blizzard glacé de l\'Épée d\'Airain a eu raison de vos forces !');
+            }
+          } else if (traveled >= 245) {
+            state.heat = Math.min(100, state.heat + dt * 3.5);
+          }
+
+          // Transition atmosphérique & sonore : Cols Glacés -> Failles Sombres -> Soleil Intérieur Doré
+          if (progress < 0.65) {
+            const p1 = progress / 0.65;
+            skyColor.setHex(0x3a526e).lerp(new THREE.Color(0x130e1f), p1);
+          } else {
+            const p2 = (progress - 0.65) / 0.35;
+            skyColor.setHex(0x130e1f).lerp(new THREE.Color(0x4a2511), p2);
+          }
+          fog.color.copy(skyColor);
+          if (windFilter) windFilter.frequency.value = 520 - progress * 340;
+
+          // Déplacement de l'explorateur
+          let mx = joyInput.x;
+          let mz = joyInput.y;
+          if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
+          if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+          if (keys['KeyW'] || keys['ArrowUp']) mz -= 1;
+          if (keys['KeyS'] || keys['ArrowDown']) mz += 1;
+
+          const forwardSpd = state.fireTimer > 0 ? 13.5 : (9.5 - mz * 3.0);
+          player.position.z -= Math.max(2.5, forwardSpd) * dt;
+          player.position.x = THREE.MathUtils.clamp(player.position.x + mx * 9.5 * dt, -11.5, 11.5);
+          player.position.y = Math.abs(Math.sin(t * 9)) * 0.12;
+
+          // Animation de la faune endémique & interactions
+          for (let i = 0; i < faunaList.length; i++) {
+            const fn = faunaList[i];
+            fn.x = fn.baseX + Math.sin(t * fn.speed + fn.phase) * 4.5;
+            fn.mesh.position.x = fn.x;
+
+            if (fn.kind === 'Léviathan de Dère Creuse') {
+              fn.mesh.position.y = Math.sin(t * 2.2 + fn.phase) * 0.9;
+            } else {
+              fn.mesh.position.y = Math.abs(Math.sin(t * 5 + fn.phase)) * 0.35;
+              if (state.invulnTimer <= 0 && Math.hypot(fn.x - player.position.x, fn.z - player.position.z) < 1.65) {
+                if (state.fireTimer > 0) {
+                  fn.baseX += (fn.x > player.position.x ? 5 : -5);
+                  logMsg('[Faune] Votre Flamme d\'Ingerimm éloigne un ' + fn.kind + ' !');
+                } else {
+                  state.le = Math.max(0, state.le - 7);
+                  state.invulnTimer = 1.3;
+                  playSound('hit');
+                  logMsg('[Faune Hostile] Un ' + fn.kind + ' vous charge sur le sentier (-7 LE) !');
+                  if (state.le <= 0) {
+                    endAct3(false, 'Vous avez succombé face aux créatures des failles de l\'Épée d\'Airain !');
+                  }
+                }
+              }
+            }
+          }
+
+          // Arrivée au Sanctuaire du Soleil Intérieur (Dère Creuse)
+          if (player.position.z <= GOAL_Z) {
+            endAct3(true, 'Vous avez franchi les cimes glacées de l\'Épée d\'Airain, catalogué la faune et la flore des abysses et atteint le Soleil Intérieur de Dère Creuse !');
+          }
+
+          updateHUD();
+        }
+
+        // Caméra dynamique derrière l'explorateur
+        camera.position.set(
+          THREE.MathUtils.lerp(camera.position.x, player.position.x * 0.75, 0.14),
+          4.4,
+          player.position.z + 8.5
+        );
+        camera.lookAt(player.position.x, 1.8, player.position.z - 9);
+
+        renderer.render(scene, camera);
+      }
+
+      window.addEventListener('resize', function () {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      animate();
+    })();
+  </script>
+</body>
+</html>
