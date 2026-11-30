@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Havena 3D — Niveau 2 : La Ville Engloutie</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #071114; color: #e8dcc5;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      touch-action: none;
+    }
+    #canvas-container { position: fixed; inset: 0; width: 100%; height: 100%; }
+
+    /* HUD Supérieur */
+    .hud-top {
+      position: fixed;
+      top: max(8px, env(safe-area-inset-top));
+      left: max(8px, env(safe-area-inset-left));
+      right: max(8px, env(safe-area-inset-right));
+      display: flex; justify-content: space-between; align-items: flex-start;
+      pointer-events: none; z-index: 20; gap: 8px;
+    }
+    .hero-hud {
+      pointer-events: auto;
+      background: rgba(10, 20, 22, 0.9);
+      border: 1px solid #8c6d3f; border-radius: 10px;
+      padding: 6px 10px; min-width: 175px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.65);
+    }
+    .hero-title { font-size: 0.75rem; font-weight: 700; color: #f0c97d; display: flex; justify-content: space-between; margin-bottom: 3px; }
+    .bar-wrap { display: flex; align-items: center; gap: 5px; font-size: 0.64rem; font-weight: 700; margin-top: 2px; }
+    .bar-bg { flex: 1; height: 6px; background: #182426; border-radius: 3px; overflow: hidden; border: 1px solid #3c4f52; }
+    .bar-le { width: 100%; height: 100%; background: #d93838; transition: width 0.2s; }
+    .bar-ae { width: 100%; height: 100%; background: #3b82f6; transition: width 0.2s; }
+
+    /* Jauge de poursuite Sentinelle */
+    .chase-box {
+      pointer-events: auto;
+      background: rgba(10, 20, 22, 0.9);
+      border: 1px solid #a84332; border-radius: 10px;
+      padding: 6px 10px; max-width: 255px; width: 100%;
+      font-size: 0.68rem; line-height: 1.3;
+    }
+    .chase-header { display: flex; justify-content: space-between; font-weight: 700; color: #ff8a75; margin-bottom: 4px; }
+    .chase-track {
+      position: relative; width: 100%; height: 8px; background: #162629;
+      border-radius: 4px; border: 1px solid #4e6366; overflow: visible;
+    }
+    .chase-fill { height: 100%; background: linear-gradient(90deg, #991b1b, #eab308, #22c55e); border-radius: 4px; width: 45%; }
+    #quest-step { color: #cfe3df; margin-top: 4px; font-size: 0.66rem; }
+
+    .top-right-controls { pointer-events: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+    button {
+      background: #19292c; color: #f3e6ce; border: 1px solid #755b33;
+      border-radius: 7px; padding: 6px 9px; font-size: 0.7rem; font-weight: 600; cursor: pointer;
+    }
+    button:active { transform: scale(0.95); }
+    button.active { background: #4a381d; border-color: #f0c97d; color: #ffe5ad; }
+
+    /* Joystick Tactile */
+    #joystick-zone {
+      position: fixed;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      left: max(18px, env(safe-area-inset-left));
+      width: 110px; height: 110px; border-radius: 50%;
+      background: rgba(15, 30, 33, 0.55);
+      border: 2px solid rgba(240, 201, 125, 0.5);
+      z-index: 25; display: flex; align-items: center; justify-content: center;
+    }
+    #joystick-zone.spell-flash { border-color: #38bdf8; box-shadow: 0 0 22px rgba(56, 189, 248, 0.9); }
+    #joystick-knob {
+      width: 42px; height: 42px; border-radius: 50%;
+      background: #d4a656; border: 2px solid #fff3d6; pointer-events: none;
+    }
+    .joy-hint { position: absolute; bottom: -16px; font-size: 0.6rem; color: #7dd3fc; white-space: nowrap; }
+
+    /* Actions droite */
+    #player-actions {
+      position: fixed;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      right: max(18px, env(safe-area-inset-right));
+      display: flex; gap: 10px; z-index: 25;
+    }
+    .circle-btn {
+      width: 54px; height: 54px; border-radius: 50%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-size: 0.62rem; padding: 0;
+    }
+    .circle-btn span { font-size: 1.15rem; line-height: 1.1; }
+
+    #dice-log {
+      position: fixed;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      left: 50%; transform: translateX(-50%);
+      background: rgba(10, 18, 20, 0.92);
+      border: 1px solid #6e5530; border-radius: 8px;
+      padding: 6px 12px; font-size: 0.7rem; color: #e8dcc5;
+      z-index: 20; pointer-events: none; white-space: nowrap;
+      max-width: 86vw; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    /* Écran Fin / Repli */
+    #modal-overlay {
+      position: fixed; inset: 0; background: rgba(6, 12, 14, 0.88);
+      display: none; align-items: center; justify-content: center;
+      z-index: 50; padding: 16px;
+    }
+    #modal-overlay.show { display: flex; }
+    .modal-card {
+      background: #132024; border: 2px solid #c99b49; border-radius: 14px;
+      padding: 20px; max-width: 420px; width: 100%; text-align: center;
+    }
+    .modal-card h2 { color: #f0c97d; font-size: 1.1rem; margin-bottom: 8px; text-transform: uppercase; }
+    .modal-card p { font-size: 0.82rem; color: #cfdbe6; line-height: 1.45; margin-bottom: 14px; }
+    .modal-stats {
+      background: rgba(0,0,0,0.35); border: 1px solid #4e3f27; border-radius: 8px;
+      padding: 8px; margin-bottom: 14px; font-size: 0.75rem; color: #f3e6ce;
+    }
+    .modal-btn { padding: 10px 18px; font-size: 0.85rem; border-color: #f0c97d; }
+
+    @media (orientation: landscape) and (max-height: 500px) {
+      .hero-hud { padding: 4px 8px; min-width: 150px; }
+      .chase-box { padding: 4px 8px; max-width: 250px; }
+      #joystick-zone { width: 90px; height: 90px; bottom: 12px; }
+      #joystick-knob { width: 34px; height: 34px; }
+      .circle-btn { width: 46px; height: 46px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="canvas-container"></div>
+
+  <!-- HUD Supérieur -->
+  <div class="hud-top">
+    <div class="hero-hud">
+      <div class="hero-title"><span>Coque • Ville Engloutie</span><span id="speed-val">10 nds</span></div>
+      <div class="bar-wrap"><span style="color:#f07171">COQ</span><div class="bar-bg"><div class="bar-le" id="bar-le"></div></div><span id="val-le">100%</span></div>
+      <div class="bar-wrap"><span style="color:#6cb2ff">AE</span><div class="bar-bg"><div class="bar-ae" id="bar-ae"></div></div><span id="val-ae">26/30</span></div>
+    </div>
+
+    <div class="chase-box">
+      <div class="chase-header">
+        <span>👁️ Sentinelle</span>
+        <span id="sentinel-dist">28 m</span>
+        <span id="goal-dist">Sortie : 260 m</span>
+      </div>
+      <div class="chase-track"><div class="chase-fill" id="chase-fill"></div></div>
+      <div id="quest-step">Slalomez entre les toits submergés de la Versunkene Stadt !</div>
+    </div>
+
+    <div class="top-right-controls">
+      <button id="btn-landscape">⛶ Paysage</button>
+      <button id="btn-audio">🔇 Son</button>
+    </div>
+  </div>
+
+  <!-- Joystick Tactile -->
+  <div id="joystick-zone">
+    <div id="joystick-knob"></div>
+    <div class="joy-hint">2× Tap : Courant Astral (5 AE)</div>
+  </div>
+
+  <!-- Actions -->
+  <div id="player-actions">
+    <button class="circle-btn active" id="btn-lantern"><span>🏮</span>Fanal</button>
+    <button class="circle-btn" id="btn-check3d20"><span>🎲</span>Pilotage</button>
+  </div>
+
+  <div id="dice-log">[Versunkene Stadt] La Sentinelle émerge des flots ! Évitez les ruines submergées.</div>
+
+  <!-- Écran Fin de Niveau 2 -->
+  <div id="modal-overlay">
+    <div class="modal-card">
+      <h2 id="modal-title">Niveau 2 Complété !</h2>
+      <p id="modal-desc"></p>
+      <div class="modal-stats" id="modal-stats"></div>
+      <button class="modal-btn active" id="btn-restart">Rejouer le Niveau 2</button>
+    </div>
+  </div>
+
+  <!-- Chargement UMD classique compatible file:// et Spck Editor -->
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+
+  <script>
+    (function () {
+      if (typeof THREE === 'undefined') {
+        document.getElementById('dice-log').textContent = '[Erreur] Three.js non chargé. Vérifiez la connexion réseau.';
+        return;
+      }
+
+      // 1. MOTEUR AUDIO PROCÉDURAL WEB AUDIO API (Zéro fichier externe)
+      let audioCtx = null;
+      let audioEnabled = false;
+      let seaGain = null;
+
+      function initAudio() {
+        if (audioCtx) return;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        audioCtx = new AC();
+
+        // Bruit marin filtré continu
+        const bufSize = audioCtx.sampleRate * 2;
+        const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buf;
+        noise.loop = true;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 340;
+
+        seaGain = audioCtx.createGain();
+        seaGain.gain.value = 0.08;
+
+        noise.connect(filter);
+        filter.connect(seaGain);
+        seaGain.connect(audioCtx.destination);
+        noise.start();
+        audioEnabled = true;
+      }
+
+      function playSound(type) {
+        if (!audioEnabled || !audioCtx) return;
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        if (type === 'crash') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(110, now);
+          osc.frequency.exponentialRampToValueAtTime(38, now + 0.35);
+          gain.gain.setValueAtTime(0.28, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(now); osc.stop(now + 0.37);
+        } else if (type === 'spell') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(420, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.45);
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(now); osc.stop(now + 0.5);
+        } else if (type === 'sentinel') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(75, now);
+          osc.frequency.exponentialRampToValueAtTime(42, now + 0.6);
+          gain.gain.setValueAtTime(0.24, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.62);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(now); osc.stop(now + 0.65);
+        } else if (type === 'win') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(523, now);
+          osc.frequency.setValueAtTime(659, now + 0.18);
+          osc.frequency.setValueAtTime(784, now + 0.36);
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.75);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(now); osc.stop(now + 0.78);
+        }
+      }
+
+      document.getElementById('btn-audio').addEventListener('click', (e) => {
+        if (!audioCtx) {
+          initAudio();
+          e.currentTarget.textContent = '🔊 Son';
+          e.currentTarget.classList.add('active');
+        } else {
+          audioEnabled = !audioEnabled;
+          if (seaGain) seaGain.gain.value = audioEnabled ? 0.08 : 0;
+          e.currentTarget.textContent = audioEnabled ? '🔊 Son' : '🔇 Son';
+          e.currentTarget.classList.toggle('active', audioEnabled);
+        }
+      });
+
+      // 2. INITIALISATION WEBGL ALLÉGÉE (Compatibilité Android / Spck Editor)
+      const container = document.getElementById('canvas-container');
+      let renderer;
+      try {
+        renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+      } catch (err) {
+        document.getElementById('dice-log').textContent = '[Erreur WebGL] Rendu 3D indisponible sur cet appareil.';
+        return;
+      }
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0b1d21);
+      scene.fog = new THREE.FogExp2(0x0b1d21, 0.024);
+
+      const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.3, 180);
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      container.appendChild(renderer.domElement);
+
+      // Mode Paysage Android
+      document.getElementById('btn-landscape').addEventListener('click', async (e) => {
+        try {
+          if (!document.fullscreenElement) {
+            await document.documentElement.requestFullscreen();
+            if (screen.orientation && screen.orientation.lock) {
+              await screen.orientation.lock('landscape').catch(function () {});
+            }
+            e.currentTarget.classList.add('active');
+          } else {
+            await document.exitFullscreen();
+            e.currentTarget.classList.remove('active');
+          }
+        } catch (_) {}
+      });
+
+      // Éclairage léger (Lambert / Basic pour fluidité mobile)
+      scene.add(new THREE.HemisphereLight(0x5fa89d, 0x102226, 0.95));
+      const moonLight = new THREE.DirectionalLight(0x9be3d8, 0.85);
+      moonLight.position.set(15, 35, -20);
+      scene.add(moonLight);
+
+      // 3. EAU VERDÂTRE DE LA VILLE ENGLOUTIE
+      const waterGeo = new THREE.PlaneGeometry(140, 340, 28, 56);
+      waterGeo.rotateX(-Math.PI / 2);
+      const waterMesh = new THREE.Mesh(waterGeo, new THREE.MeshLambertMaterial({
+        color: 0x0f3b3e, flatShading: true
+      }));
+      waterMesh.position.z = -120;
+      scene.add(waterMesh);
+      const waterBase = waterGeo.attributes.position.array.slice();
+
+      // 4. DÉCORS SUBMERGÉS (TOITS, BEFFROIS, PONTONS, BARRIÈRE DE SORTIE)
+      const matStoneMoss = new THREE.MeshLambertMaterial({ color: 0x2c4743 });
+      const matRoofSub = new THREE.MeshLambertMaterial({ color: 0x1e2f36 });
+      const matWoodRotten = new THREE.MeshLambertMaterial({ color: 0x453526 });
+      const matCoralGlow = new THREE.MeshBasicMaterial({ color: 0x4fd1c5 });
+
+      const obstacles = []; // { x, z, radius }
+      const GOAL_Z = -260;
+
+      function createSunkenRuins() {
+        // Berges ruinées gauche et droite délimitant le chenal (-16 à +16)
+        for (let z = 10; z > GOAL_Z - 20; z -= 14) {
+          [-19, 19].forEach(function (sideX) {
+            const h = 3.5 + Math.random() * 5.5;
+            const tower = new THREE.Mesh(new THREE.BoxGeometry(5.5, h, 6.5), matStoneMoss);
+            tower.position.set(sideX + (Math.random() - 0.5) * 2, h * 0.35, z);
+            scene.add(tower);
+          });
+        }
+
+        // Obstacles dans le chenal (toits émergés, clochers engloutis, pilotis)
+        for (let z = -22; z > GOAL_Z + 18; z -= 13) {
+          const laneX = (Math.random() - 0.5) * 23;
+          const kind = Math.floor(Math.random() * 3);
+          const group = new THREE.Group();
+
+          if (kind === 0) {
+            // Toit de maison engloutie émergeant des flots
+            const roof = new THREE.Mesh(new THREE.ConeGeometry(2.6, 2.2, 4), matRoofSub);
+            roof.rotation.y = Math.PI / 4;
+            roof.position.y = 0.8;
+            group.add(roof);
+            obstacles.push({ x: laneX, z: z, r: 2.0 });
+          } else if (kind === 1) {
+            // Beffroi / Tour brisée avec lanterne spectrale
+            const col = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.4, 4.2, 6), matStoneMoss);
+            col.position.y = 1.6;
+            group.add(col);
+            const beacon = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 0.45), matCoralGlow);
+            beacon.position.y = 3.9;
+            group.add(beacon);
+            obstacles.push({ x: laneX, z: z, r: 1.55 });
+          } else {
+            // Vestige de ponton effondré
+            const deck = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.3, 1.8), matWoodRotten);
+            deck.position.y = 0.45;
+            deck.rotation.z = (Math.random() - 0.5) * 0.25;
+            group.add(deck);
+            obstacles.push({ x: laneX, z: z, r: 2.1 });
+          }
+
+          group.position.set(laneX, 0, z);
+          scene.add(group);
+        }
+
+        // Arche de sortie vers le Grand Fleuve (Z = GOAL_Z)
+        const gateGroup = new THREE.Group();
+        const pL = new THREE.Mesh(new THREE.BoxGeometry(2.5, 11, 2.5), matStoneMoss); pL.position.set(-6.5, 5, 0);
+        const pR = new THREE.Mesh(new THREE.BoxGeometry(2.5, 11, 2.5), matStoneMoss); pR.position.set(6.5, 5, 0);
+        const lintel = new THREE.Mesh(new THREE.BoxGeometry(16, 2.2, 2.8), matStoneMoss); lintel.position.set(0, 10.5, 0);
+        const portalRing = new THREE.Mesh(
+          new THREE.RingGeometry(3.2, 4.0, 24),
+          new THREE.MeshBasicMaterial({ color: 0xf0c97d, side: THREE.DoubleSide })
+        );
+        portalRing.position.set(0, 4.5, 0);
+        gateGroup.add(pL, pR, lintel, portalRing);
+        gateGroup.position.set(0, 0, GOAL_Z);
+        scene.add(gateGroup);
+      }
+      createSunkenRuins();
+
+      // 5. NAVIRE DU JOUEUR (BARQUE CONTREBANDIÈRE)
+      const boat = new THREE.Group();
+      const hull = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.85, 4.6), new THREE.MeshLambertMaterial({ color: 0x5c3c24 }));
+      hull.position.y = 0.35; boat.add(hull);
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 3.8, 6), matWoodRotten);
+      mast.position.set(0, 2.2, 0.2); boat.add(mast);
+      const sail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.1, 2.2), new THREE.MeshLambertMaterial({ color: 0xd6c7ae }));
+      sail.position.set(0, 2.4, 0.2); boat.add(sail);
+
+      // Fanal de proue
+      const bowLantern = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.28, 0.24), new THREE.MeshBasicMaterial({ color: 0xffb84d }));
+      bowLantern.position.set(0, 1.1, -2.25); boat.add(bowLantern);
+      const bowLight = new THREE.PointLight(0xffaa33, 4.5, 18);
+      bowLight.position.set(0, 1.4, -2.5); boat.add(bowLight);
+
+      // Aura du sortilège Courant Astral
+      const boostAura = new THREE.Mesh(
+        new THREE.ConeGeometry(1.6, 5.2, 12, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.0, side: THREE.DoubleSide })
+      );
+      boostAura.rotation.x = Math.PI / 2;
+      boostAura.position.set(0, 0.7, 0);
+      boat.add(boostAura);
+      scene.add(boat);
+
+      // 6. LA SENTINELLE DES PROFONDEURS (POURSUIVANT)
+      const sentinel = new THREE.Group();
+      const sTorso = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 2.1, 4.2, 8), new THREE.MeshLambertMaterial({ color: 0x162b29 }));
+      sTorso.position.y = 1.8; sentinel.add(sTorso);
+      const sHead = new THREE.Mesh(new THREE.SphereGeometry(1.05, 10, 10), new THREE.MeshLambertMaterial({ color: 0x1e3835 }));
+      sHead.position.y = 4.3; sentinel.add(sHead);
+      const sEye = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 8), new THREE.MeshBasicMaterial({ color: 0xff3b30 }));
+      sEye.position.set(0, 4.4, -0.95); sentinel.add(sEye);
+      const sLight = new THREE.PointLight(0xff3b30, 6, 16);
+      sLight.position.set(0, 4.5, -1.5); sentinel.add(sLight);
+      scene.add(sentinel);
+
+      // 7. ÉTAT DU JEU & CONTRÔLES
+      const state = {
+        hullHp: 100,
+        ae: 26,
+        lanternOn: true,
+        boostTimer: 0,
+        invulnTimer: 0,
+        sentinelZ: 24,
+        sentinelGrowlCooldown: 0,
+        finished: false
+      };
+
+      function resetLevel2() {
+        state.hullHp = 100;
+        state.ae = 26;
+        state.lanternOn = true;
+        state.boostTimer = 0;
+        state.invulnTimer = 0;
+        state.sentinelZ = 22;
+        state.finished = false;
+        boat.position.set(0, 0, 0);
+        boat.rotation.set(0, 0, 0);
+        sentinel.position.set(0, 0, 22);
+        bowLantern.visible = true;
+        bowLight.visible = true;
+        document.getElementById('btn-lantern').classList.add('active');
+        document.getElementById('modal-overlay').classList.remove('show');
+        updateHUD();
+        logMsg('[Niveau 2] Fuyez la Sentinelle à travers la Ville Engloutie !');
+      }
+
+      function logMsg(t) { document.getElementById('dice-log').textContent = t; }
+
+      function updateHUD() {
+        document.getElementById('bar-le').style.width = state.hullHp + '%';
+        document.getElementById('val-le').textContent = state.hullHp + '%';
+        document.getElementById('bar-ae').style.width = ((state.ae / 30) * 100) + '%';
+        document.getElementById('val-ae').textContent = state.ae + '/30';
+
+        const distSentinel = Math.max(0, Math.round(state.sentinelZ - boat.position.z));
+        const distGoal = Math.max(0, Math.round(boat.position.z - GOAL_Z));
+        document.getElementById('sentinel-dist').textContent = distSentinel + ' m';
+        document.getElementById('goal-dist').textContent = 'Sortie : ' + distGoal + ' m';
+
+        const pct = Math.min(100, Math.max(5, (distSentinel / 40) * 100));
+        document.getElementById('chase-fill').style.width = pct + '%';
+        document.getElementById('speed-val').textContent = state.boostTimer > 0 ? '18 nds' : '11 nds';
+      }
+
+      // Sortilège double-tap sur joystick : Courant Astral
+      const joyZone = document.getElementById('joystick-zone');
+      const joyKnob = document.getElementById('joystick-knob');
+      let joyInput = { x: 0, y: 0 };
+      let joyTouchId = null;
+      let lastTap = 0;
+
+      function castWaterBoost() {
+        if (state.finished) return;
+        if (state.ae < 5) {
+          logMsg('[Magie] Énergie Astrale insuffisante (5 AE requis) !');
+          return;
+        }
+        state.ae -= 5;
+        state.boostTimer = 3.2;
+        playSound('spell');
+        joyZone.classList.add('spell-flash');
+        setTimeout(function () { joyZone.classList.remove('spell-flash'); }, 450);
+        logMsg('[Sort Courant Astral] Poussée magique activée (-5 AE) !');
+        updateHUD();
+      }
+
+      joyZone.addEventListener('touchstart', function (e) {
+        e.preventDefault();
+        const now = performance.now();
+        if (now - lastTap < 320) castWaterBoost();
+        lastTap = now;
+        const t = e.changedTouches[0];
+        joyTouchId = t.identifier;
+        moveJoy(t.clientX, t.clientY);
+      }, { passive: false });
+
+      joyZone.addEventListener('dblclick', castWaterBoost);
+
+      joyZone.addEventListener('touchmove', function (e) {
+        e.preventDefault();
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          if (e.changedTouches[i].identifier === joyTouchId) {
+            moveJoy(e.changedTouches[i].clientX, e.changedTouches[i].clientY);
+          }
+        }
+      }, { passive: false });
+
+      function endJoy(e) {
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          if (e.changedTouches[i].identifier === joyTouchId) {
+            joyTouchId = null;
+            joyInput = { x: 0, y: 0 };
+            joyKnob.style.transform = 'translate(0px, 0px)';
+          }
+        }
+      }
+      joyZone.addEventListener('touchend', endJoy);
+      joyZone.addEventListener('touchcancel', endJoy);
+
+      function moveJoy(cx, cy) {
+        const r = joyZone.getBoundingClientRect();
+        const maxR = r.width * 0.36;
+        let dx = cx - (r.left + r.width / 2);
+        let dy = cy - (r.top + r.height / 2);
+        const d = Math.hypot(dx, dy);
+        if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
+        joyKnob.style.transform = 'translate(' + dx + 'px, ' + dy + 'px)';
+        joyInput.x = dx / maxR;
+        joyInput.y = dy / maxR;
+      }
+
+      // Clavier PC
+      const keys = {};
+      window.addEventListener('keydown', function (e) {
+        keys[e.code] = true;
+        if (e.code === 'Space') castWaterBoost();
+      });
+      window.addEventListener('keyup', function (e) { keys[e.code] = false; });
+
+      // Boutons d'action
+      document.getElementById('btn-lantern').addEventListener('click', function (e) {
+        state.lanternOn = !state.lanternOn;
+        bowLantern.visible = state.lanternOn;
+        bowLight.visible = state.lanternOn;
+        e.currentTarget.classList.toggle('active', state.lanternOn);
+        logMsg(state.lanternOn
+          ? '[Fanal] Allumé : meilleure visibilité, mais la Sentinelle accélère !'
+          : '[Fanal] Éteint : la Sentinelle peine à vous pister dans la brume.');
+      });
+
+      document.getElementById('btn-check3d20').addEventListener('click', function () {
+        const r1 = Math.ceil(Math.random() * 20), r2 = Math.ceil(Math.random() * 20), r3 = Math.ceil(Math.random() * 20);
+        const ok = (r1 <= 14 && r2 <= 13 && r3 <= 14);
+        if (ok) {
+          state.sentinelZ += 6;
+          logMsg('[Navigation 3d20 : ' + r1 + '/' + r2 + '/' + r3 + '] Vous prenez un raccourci entre deux toits (+6 m d\'avance) !');
+        } else {
+          logMsg('[Navigation 3d20 : ' + r1 + '/' + r2 + '/' + r3 + '] Remous dans les ruines !');
+        }
+        updateHUD();
+      });
+
+      document.getElementById('btn-restart').addEventListener('click', resetLevel2);
+
+      function endLevel2(win, msg) {
+        state.finished = true;
+        playSound(win ? 'win' : 'crash');
+        document.getElementById('modal-title').textContent = win ? 'Niveau 2 Complété !' : 'Rattrapé par la Sentinelle !';
+        document.getElementById('modal-desc').textContent = msg;
+        document.getElementById('modal-stats').innerHTML =
+          'Intégrité de la coque : <strong>' + state.hullHp + '%</strong> • Énergie Astrale : <strong>' + state.ae + '/30 AE</strong><br>' +
+          'Prochaine étape : <em>Acte II — Le Grand Fleuve vers l\'Épée d\'Airain</em>';
+        document.getElementById('modal-overlay').classList.add('show');
+      }
+
+      resetLevel2();
+      const clock = new THREE.Clock();
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.1);
+        const t = clock.getElapsedTime();
+
+        // Ondulation légère de l'eau
+        const pos = waterGeo.attributes.position.array;
+        for (let i = 0; i < pos.length; i += 3) {
+          pos[i + 1] = Math.sin(waterBase[i] * 0.25 + t * 2.0) * 0.15;
+        }
+        waterGeo.attributes.position.needsUpdate = true;
+
+        if (!state.finished) {
+          if (state.boostTimer > 0) {
+            state.boostTimer = Math.max(0, state.boostTimer - dt);
+            boostAura.material.opacity = 0.32;
+          } else {
+            boostAura.material.opacity = 0;
+          }
+          if (state.invulnTimer > 0) state.invulnTimer = Math.max(0, state.invulnTimer - dt);
+
+          // Contrôle latéral & accélération du navire
+          let steerX = joyInput.x;
+          let throttleY = joyInput.y;
+          if (keys['KeyA'] || keys['ArrowLeft']) steerX -= 1;
+          if (keys['KeyD'] || keys['ArrowRight']) steerX += 1;
+          if (keys['KeyW'] || keys['ArrowUp']) throttleY -= 1;
+          if (keys['KeyS'] || keys['ArrowDown']) throttleY += 1;
+
+          const baseForward = state.boostTimer > 0 ? 18.5 : (11.5 - throttleY * 2.5);
+          boat.position.z -= baseForward * dt;
+          boat.position.x = THREE.MathUtils.clamp(boat.position.x + steerX * 9.5 * dt, -14.5, 14.5);
+
+          // Inclinaison réaliste du navire dans les virages
+          boat.rotation.z = THREE.MathUtils.lerp(boat.rotation.z, -steerX * 0.22, 0.15);
+          boat.rotation.y = THREE.MathUtils.lerp(boat.rotation.y, -steerX * 0.18, 0.15);
+          boat.position.y = Math.sin(t * 3.5) * 0.08;
+
+          // Collisions avec les toits et beffrois submergés
+          if (state.invulnTimer <= 0) {
+            for (let i = 0; i < obstacles.length; i++) {
+              const ob = obstacles[i];
+              if (Math.abs(ob.z - boat.position.z) < 3.0) {
+                const dist = Math.hypot(ob.x - boat.position.x, ob.z - boat.position.z);
+                if (dist < ob.r + 0.85) {
+                  state.hullHp = Math.max(0, state.hullHp - 25);
+                  state.invulnTimer = 1.2;
+                  boat.position.z += 2.2; // Recul d'impact
+                  playSound('crash');
+                  logMsg('[Impact] Votre coque heurte un vestige englouti (-25% coque) !');
+                  if (state.hullHp <= 0) {
+                    endLevel2(false, 'Votre embarcation s\'est disloquée sur les récifs de la Ville Engloutie !');
+                  }
+                  break;
+                }
+              }
+            }
+          }
+
+          // Poursuite de la Sentinelle (plus rapide si le fanal est allumé)
+          const sentinelSpeed = state.lanternOn ? 12.1 : 10.6;
+          state.sentinelZ -= sentinelSpeed * dt;
+          sentinel.position.z = state.sentinelZ;
+          sentinel.position.x = THREE.MathUtils.lerp(sentinel.position.x, boat.position.x, dt * 1.6);
+          sentinel.position.y = Math.sin(t * 2.4) * 0.22;
+
+          const gap = state.sentinelZ - boat.position.z;
+          if (gap < 14 && state.sentinelGrowlCooldown <= 0) {
+            playSound('sentinel');
+            state.sentinelGrowlCooldown = 4.0;
+          }
+          if (state.sentinelGrowlCooldown > 0) state.sentinelGrowlCooldown -= dt;
+
+          if (gap <= 3.2) {
+            endLevel2(false, 'La Sentinelle des profondeurs a rattrapé et englouti votre embarcation !');
+          }
+
+          // Franchissement de l'arche vers le Grand Fleuve (Victoire Niveau 2)
+          if (boat.position.z <= GOAL_Z) {
+            endLevel2(true, 'Vous avez franchi les ruines de la Ville Engloutie et semé la Sentinelle avant de déboucher sur le Grand Fleuve !');
+          }
+
+          updateHUD();
+        }
+
+        // Caméra dynamique derrière la poupe
+        camera.position.set(
+          THREE.MathUtils.lerp(camera.position.x, boat.position.x * 0.75, 0.12),
+          4.8,
+          boat.position.z + 8.8
+        );
+        camera.lookAt(boat.position.x, 1.4, boat.position.z - 8);
+
+        renderer.render(scene, camera);
+      }
+
+      window.addEventListener('resize', function () {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      animate();
+    })();
+  </script>
+</body>
+</html>
