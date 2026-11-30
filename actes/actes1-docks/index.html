@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Havena 3D — Niveau 1 (Autonome Android)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #0b1118; color: #e8dcc5;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      touch-action: none;
+    }
+    #canvas-container { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; }
+
+    /* HUD Haut Gauche */
+    .hud-top-left {
+      position: fixed;
+      top: max(8px, env(safe-area-inset-top));
+      left: max(8px, env(safe-area-inset-left));
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(16, 22, 30, 0.92);
+      border: 2px solid #8c6d3f; border-radius: 10px;
+      padding: 6px 9px; z-index: 25;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.7);
+    }
+    .portrait-ring {
+      width: 42px; height: 42px; border-radius: 50%;
+      border: 2px solid #d4a857;
+      background: #1b2633;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.3rem; position: relative; flex-shrink: 0;
+    }
+    .eye-badge {
+      position: absolute; bottom: -4px; right: -4px;
+      width: 19px; height: 19px; border-radius: 50%;
+      background: #0f172a; border: 1px solid #60a5fa;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.65rem;
+    }
+    .vitals-col { display: flex; flex-direction: column; gap: 3px; min-width: 120px; }
+    .bar-row { display: flex; align-items: center; gap: 5px; font-size: 0.62rem; font-weight: 700; }
+    .bar-row span.lbl { width: 18px; }
+    .bar-track {
+      flex: 1; height: 6px; background: #161c24;
+      border: 1px solid #4a3f2d; border-radius: 3px; overflow: hidden;
+    }
+    .bar-fill-le { width: 100%; height: 100%; background: #dc2626; transition: width 0.2s; }
+    .bar-fill-ae { width: 100%; height: 100%; background: #3b82f6; transition: width 0.2s; }
+    .bar-fill-au { width: 100%; height: 100%; background: #22c55e; transition: width 0.2s; }
+
+    /* HUD Haut Droite */
+    .hud-top-right {
+      position: fixed;
+      top: max(8px, env(safe-area-inset-top));
+      right: max(8px, env(safe-area-inset-right));
+      display: flex; align-items: flex-start; gap: 7px; z-index: 25;
+    }
+    .quest-pill {
+      background: rgba(14, 20, 28, 0.92);
+      border: 1px solid #8c6d3f; border-radius: 9px;
+      padding: 6px 8px; max-width: 195px;
+      font-size: 0.66rem; line-height: 1.3;
+    }
+    .quest-pill strong { color: #f0c97d; display: block; font-size: 0.7rem; margin-bottom: 2px; }
+    .top-btns { display: flex; gap: 4px; margin-top: 4px; }
+
+    .minimap-frame {
+      width: 72px; height: 72px; border-radius: 50%;
+      border: 2px solid #9c7a44; background: #cbb68d;
+      overflow: hidden; flex-shrink: 0;
+    }
+    #minimap-canvas { width: 100%; height: 100%; display: block; }
+
+    button {
+      background: #1f2b38; color: #f3e6ce; border: 1px solid #755b33;
+      border-radius: 6px; padding: 4px 7px; font-size: 0.65rem; font-weight: 600;
+    }
+    button:active { transform: scale(0.95); }
+    button.active { background: #4a391e; border-color: #f0c97d; color: #ffe5ad; }
+
+    /* Joystick Tactile */
+    #joystick-zone {
+      position: fixed;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      left: max(16px, env(safe-area-inset-left));
+      width: 100px; height: 100px; border-radius: 50%;
+      background: rgba(20, 29, 40, 0.55);
+      border: 2px solid rgba(240, 201, 125, 0.55);
+      z-index: 25; display: flex; align-items: center; justify-content: center;
+    }
+    #joystick-zone.spell-flash {
+      border-color: #60a5fa;
+      box-shadow: 0 0 20px rgba(59, 130, 246, 0.9);
+    }
+    #joystick-knob {
+      width: 38px; height: 38px; border-radius: 50%;
+      background: #c99b49; border: 2px solid #fff3d6; pointer-events: none;
+    }
+    .joy-hint {
+      position: absolute; bottom: -15px; font-size: 0.56rem; color: #9ec5fe; white-space: nowrap;
+    }
+
+    /* Log Parchemin 3d20 */
+    #dice-log {
+      position: fixed;
+      bottom: max(12px, env(safe-area-inset-bottom));
+      left: 50%; transform: translateX(-50%);
+      background: rgba(26, 21, 15, 0.94);
+      border: 1px solid #9c7a44; border-radius: 8px;
+      padding: 5px 10px; font-size: 0.66rem; color: #f5e6c8;
+      z-index: 20; pointer-events: none; white-space: nowrap;
+      max-width: 52vw; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    /* Raccourcis Bas Droite */
+    #player-actions {
+      position: fixed;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      right: max(16px, env(safe-area-inset-right));
+      display: flex; gap: 7px; align-items: center; z-index: 25;
+    }
+    .slot-btn {
+      width: 48px; height: 48px; border-radius: 10px;
+      border: 2px solid #8c6d3f;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-size: 0.58rem; padding: 0;
+    }
+    .slot-btn span { font-size: 1.1rem; line-height: 1.1; }
+
+    /* Modal Fin de Niveau */
+    #modal-overlay {
+      position: fixed; inset: 0; background: rgba(7, 11, 16, 0.9);
+      display: none; align-items: center; justify-content: center;
+      z-index: 50; padding: 16px;
+    }
+    #modal-overlay.show { display: flex; }
+    .modal-card {
+      background: #141d26; border: 2px solid #c99b49; border-radius: 14px;
+      padding: 18px; max-width: 400px; width: 100%; text-align: center;
+    }
+    .modal-card h2 { color: #f0c97d; font-size: 1.05rem; margin-bottom: 8px; }
+    .modal-card p { font-size: 0.78rem; color: #cfdbe6; line-height: 1.4; margin-bottom: 12px; }
+    .modal-stats {
+      background: rgba(0,0,0,0.4); border: 1px solid #4e3f27; border-radius: 8px;
+      padding: 8px; margin-bottom: 12px; font-size: 0.72rem;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="canvas-container"></div>
+
+  <!-- HUD Haut Gauche -->
+  <div class="hud-top-left">
+    <div class="portrait-ring">
+      🧙‍♂️
+      <div class="eye-badge" id="eye-icon">👁️</div>
+    </div>
+    <div class="vitals-col">
+      <div class="bar-row"><span class="lbl" style="color:#f87171">LE</span><div class="bar-track"><div class="bar-fill-le" id="bar-le"></div></div><span id="val-le">35</span></div>
+      <div class="bar-row"><span class="lbl" style="color:#60a5fa">AE</span><div class="bar-track"><div class="bar-fill-ae" id="bar-ae"></div></div><span id="val-ae">30</span></div>
+      <div class="bar-row"><span class="lbl" style="color:#4ade80">AU</span><div class="bar-track"><div class="bar-fill-au" id="bar-au"></div></div><span id="val-au">28</span></div>
+    </div>
+  </div>
+
+  <!-- HUD Haut Droite -->
+  <div class="hud-top-right">
+    <div class="quest-pill">
+      <strong>Acte I — Niveau 1 : Havena</strong>
+      <div id="quest-step">1. Éteignez votre lanterne (🏮) et gagnez le ponton central.</div>
+      <div class="top-btns">
+        <button id="btn-audio">🔇 Audio</button>
+        <button id="btn-landscape">⛶ Paysage</button>
+      </div>
+    </div>
+    <div class="minimap-frame">
+      <canvas id="minimap-canvas" width="140" height="140"></canvas>
+    </div>
+  </div>
+
+  <!-- Joystick Tactile -->
+  <div id="joystick-zone">
+    <div id="joystick-knob"></div>
+    <div class="joy-hint">2× Tap : Sort Brume</div>
+  </div>
+
+  <!-- Journal 3d20 -->
+  <div id="dice-log">[Système] Initialisation du moteur 3D...</div>
+
+  <!-- Raccourcis Bas Droite -->
+  <div id="player-actions">
+    <button class="slot-btn active" id="btn-lantern"><span>🏮</span>Lanterne</button>
+    <button class="slot-btn" id="btn-spell"><span>🌫️</span>Brume</button>
+    <button class="slot-btn" id="btn-sprint"><span>🏃</span>Courir</button>
+  </div>
+
+  <!-- Écran Fin de Niveau -->
+  <div id="modal-overlay">
+    <div class="modal-card">
+      <h2 id="modal-title">Niveau 1 Complet !</h2>
+      <p id="modal-desc"></p>
+      <div class="modal-stats" id="modal-stats"></div>
+      <button class="active" style="padding:9px 18px;font-size:0.8rem" id="btn-restart">Rejouer le Niveau 1</button>
+    </div>
+  </div>
+
+  <!-- Version UMD standard compatible file:// et Android WebView sans module ES6 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <script>
+    (function () {
+      const logEl = document.getElementById('dice-log');
+      function logMsg(txt) { logEl.textContent = txt; }
+
+      // 1. VÉRIFICATION DU SUPPORT THREE.JS & WEBGL SUR ANDROID
+      if (typeof THREE === 'undefined') {
+        logMsg('[Erreur Réseau] Bibliothèque Three.js non chargée. Vérifiez la connexion Internet.');
+        return;
+      }
+
+      let renderer;
+      try {
+        renderer = new THREE.WebGLRenderer({
+          antialias: false, // Désactivé pour garantir la compatibilité maximale sur GPU mobile
+          powerPreference: 'default'
+        });
+      } catch (err) {
+        logMsg('[Erreur GPU Android] WebGL indisponible : ' + err.message);
+        return;
+      }
+
+      const container = document.getElementById('canvas-container');
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      container.appendChild(renderer.domElement);
+
+      // =========================================================================
+      // 2. MOTEUR AUDIO PROCÉDURAL (WEB AUDIO API)
+      // =========================================================================
+      const sfx = {
+        ctx: null,
+        enabled: false,
+        ambientGain: null,
+        init() {
+          try {
+            if (this.ctx) {
+              if (this.ctx.state === 'suspended') this.ctx.resume();
+              this.enabled = true;
+              if (this.ambientGain) this.ambientGain.gain.value = 0.12;
+              return;
+            }
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            this.ctx = new AudioCtx();
+            this.enabled = true;
+
+            const bufferSize = this.ctx.sampleRate * 3;
+            const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+            const output = noiseBuffer.getChannelData(0);
+            let lastOut = 0.0;
+            for (let i = 0; i < bufferSize; i++) {
+              const white = Math.random() * 2 - 1;
+              output[i] = (lastOut + (0.02 * white)) / 1.02;
+              lastOut = output[i];
+              output[i] *= 3.0;
+            }
+            const waveNoise = this.ctx.createBufferSource();
+            waveNoise.buffer = noiseBuffer;
+            waveNoise.loop = true;
+
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.value = 320;
+
+            this.ambientGain = this.ctx.createGain();
+            this.ambientGain.gain.value = 0.12;
+
+            waveNoise.connect(filter);
+            filter.connect(this.ambientGain);
+            this.ambientGain.connect(this.ctx.destination);
+            waveNoise.start();
+          } catch (_) {}
+        },
+        toggle() {
+          if (!this.enabled) { this.init(); return true; }
+          this.enabled = false;
+          if (this.ambientGain) this.ambientGain.gain.value = 0;
+          return false;
+        },
+        beep(freqStart, freqEnd, duration, type = 'sine', vol = 0.09) {
+          if (!this.enabled || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freqStart, now);
+            osc.frequency.exponentialRampToValueAtTime(freqEnd, now + duration);
+            gain.gain.setValueAtTime(vol, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + duration + 0.02);
+          } catch (_) {}
+        }
+      };
+
+      const btnAudio = document.getElementById('btn-audio');
+      btnAudio.addEventListener('click', () => {
+        const on = sfx.toggle();
+        btnAudio.textContent = on ? '🔊 Audio' : '🔇 Audio';
+        btnAudio.classList.toggle('active', on);
+      });
+      window.addEventListener('touchstart', () => {
+        if (!sfx.ctx) {
+          sfx.init();
+          btnAudio.textContent = '🔊 Audio';
+          btnAudio.classList.add('active');
+        }
+      }, { once: true });
+
+      // =========================================================================
+      // 3. TEXTURES COMPATIBLES ANDROID (100% MÉTHODES CANVAS STANDARD)
+      // =========================================================================
+      function makeCobbleTex() {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 128;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#1b2026';
+        ctx.fillRect(0, 0, 128, 128);
+        const rows = 4, cols = 4, cw = 32, ch = 32;
+        for (let r = 0; r < rows; r++) {
+          const off = (r % 2) * 16;
+          for (let col = -1; col <= cols; col++) {
+            const shade = 55 + ((r * 7 + col * 13) % 24);
+            ctx.fillStyle = `rgb(${shade},${shade + 6},${shade + 14})`;
+            ctx.fillRect(col * cw + off + 2, r * ch + 2, cw - 4, ch - 4);
+          }
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(8, 3);
+        return tex;
+      }
+
+      function makeTimberTex() {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 128;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#c4b496';
+        ctx.fillRect(0, 0, 128, 128);
+        ctx.fillStyle = '#382415';
+        ctx.fillRect(0, 0, 128, 10);
+        ctx.fillRect(0, 60, 128, 8);
+        ctx.fillRect(0, 118, 128, 10);
+        ctx.fillRect(0, 0, 10, 128);
+        ctx.fillRect(60, 0, 8, 128);
+        ctx.fillRect(118, 0, 10, 128);
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = '#382415';
+        ctx.beginPath();
+        ctx.moveTo(10, 60); ctx.lineTo(60, 10);
+        ctx.moveTo(118, 60); ctx.lineTo(68, 10);
+        ctx.stroke();
+        return new THREE.CanvasTexture(c);
+      }
+
+      function makePlankTex() {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 128;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#5c3f28';
+        ctx.fillRect(0, 0, 128, 128);
+        for (let y = 0; y < 128; y += 16) {
+          ctx.fillStyle = y % 32 === 0 ? '#6b4b32' : '#523620';
+          ctx.fillRect(0, y + 1, 128, 14);
+          ctx.fillStyle = '#29190c';
+          ctx.fillRect(0, y, 128, 2);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(2, 4);
+        return tex;
+      }
+
+      // =========================================================================
+      // 4. SCÈNE, LUMIÈRES ET DÉCOR DES DOCKS D'HAVENA
+      // =========================================================================
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0d1520);
+      scene.fog = new THREE.FogExp2(0x0d1520, 0.02);
+
+      const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.3, 220);
+
+      document.getElementById('btn-landscape').addEventListener('click', async (e) => {
+        try {
+          if (!document.fullscreenElement) {
+            await document.documentElement.requestFullscreen();
+            if (screen.orientation && screen.orientation.lock) {
+              await screen.orientation.lock('landscape').catch(() => {});
+            }
+            e.currentTarget.classList.add('active');
+          } else {
+            await document.exitFullscreen();
+            e.currentTarget.classList.remove('active');
+          }
+        } catch (_) {}
+      });
+
+      scene.add(new THREE.HemisphereLight(0x6d92bd, 0x221d17, 0.95));
+      const moonLight = new THREE.DirectionalLight(0xa3c6f5, 1.0);
+      moonLight.position.set(-20, 35, -15);
+      scene.add(moonLight);
+
+      const matQuay = new THREE.MeshLambertMaterial({ map: makeCobbleTex() });
+      const matTimber = new THREE.MeshLambertMaterial({ map: makeTimberTex() });
+      const matPlank = new THREE.MeshLambertMaterial({ map: makePlankTex() });
+      const matWoodDark = new THREE.MeshLambertMaterial({ color: 0x3d2817 });
+      const matRoof = new THREE.MeshLambertMaterial({ color: 0x242e3b });
+      const matWindow = new THREE.MeshBasicMaterial({ color: 0xffb84d });
+      const matMetal = new THREE.MeshLambertMaterial({ color: 0x2a3038 });
+
+      // Eau du Grand Fleuve
+      const waterGeo = new THREE.PlaneGeometry(180, 180, 32, 32);
+      waterGeo.rotateX(-Math.PI / 2);
+      const waterMesh = new THREE.Mesh(waterGeo, new THREE.MeshLambertMaterial({ color: 0x13384d }));
+      scene.add(waterMesh);
+      const waterBase = waterGeo.attributes.position.array.slice();
+
+      const walkableZones = [];
+      function addQuay(x, z, w, d) {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, 2.4, d), matQuay);
+        mesh.position.set(x, 0.6, z);
+        scene.add(mesh);
+        walkableZones.push({ minX: x - w / 2 + 0.3, maxX: x + w / 2 - 0.3, minZ: z - d / 2 + 0.3, maxZ: z + d / 2 - 0.3, y: 1.8, isWood: false });
+      }
+
+      function addHouse(x, z) {
+        const g = new THREE.Group();
+        const b1 = new THREE.Mesh(new THREE.BoxGeometry(4.8, 2.4, 4.6), matQuay); b1.position.y = 1.2; g.add(b1);
+        const b2 = new THREE.Mesh(new THREE.BoxGeometry(5.2, 3.5, 5.0), matTimber); b2.position.y = 4.15; g.add(b2);
+        [-1.3, 1.3].forEach(wx => {
+          const win = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.0, 5.08), matWindow);
+          win.position.set(wx, 4.0, 0); g.add(win);
+        });
+        const roof = new THREE.Mesh(new THREE.ConeGeometry(4.0, 2.4, 4), matRoof);
+        roof.rotation.y = Math.PI / 4; roof.position.y = 7.05; g.add(roof);
+        g.position.set(x, 1.8, z);
+        scene.add(g);
+      }
+
+      function addPier(x, z, len, withLantern) {
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.24, len), matPlank);
+        deck.position.set(x, 1.62, z + len / 2);
+        scene.add(deck);
+        for (let pz = 0.8; pz < len; pz += 2.4) {
+          [-1.2, 1.2].forEach(px => {
+            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 2.8, 6), matWoodDark);
+            post.position.set(x + px, 0.3, z + pz); scene.add(post);
+          });
+        }
+        if (withLantern) {
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 3.2, 6), matWoodDark);
+          pole.position.set(x + 1.2, 3.1, z + len - 0.6); scene.add(pole);
+          const lBox = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.45, 0.35), matWindow);
+          lBox.position.set(x + 1.2, 4.5, z + len - 0.6); scene.add(lBox);
+          const pLight = new THREE.PointLight(0xff9d2e, 1.6, 14);
+          pLight.position.set(x + 1.2, 4.4, z + len - 0.6); scene.add(pLight);
+        }
+        walkableZones.push({ minX: x - 1.35, maxX: x + 1.35, minZ: z - 0.6, maxZ: z + len - 0.2, y: 1.74, isWood: true });
+      }
+
+      addQuay(0, -5, 34, 9);
+      [-12, -5.5, 1, 7.5, 14].forEach(hx => addHouse(hx, -7.8));
+      addPier(-9, -0.5, 7.5, true);
+      addPier(4, -0.5, 9.5, true);
+
+      const targetBeacon = new THREE.Mesh(
+        new THREE.RingGeometry(0.55, 0.85, 20),
+        new THREE.MeshBasicMaterial({ color: 0xf0c97d, side: THREE.DoubleSide })
+      );
+      targetBeacon.rotation.x = -Math.PI / 2;
+      targetBeacon.position.set(4, 1.78, 8.2);
+      scene.add(targetBeacon);
+
+      // Navire contrebandier
+      const ship = new THREE.Group();
+      const hull = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.4, 8.2), matWoodDark); hull.position.y = 0.6; ship.add(hull);
+      const shipDeck = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.2, 7.6), matPlank); shipDeck.position.y = 1.32; ship.add(shipDeck);
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 6.2, 6), matWoodDark); mast.position.set(0, 4.0, 0.4); ship.add(mast);
+      const sail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 3.2, 3.6), new THREE.MeshLambertMaterial({ color: 0xc4b599 }));
+      sail.position.set(0, 4.3, 0.4); ship.add(sail);
+      const shipStartPos = new THREE.Vector3(24, 0, 14);
+      const shipDockPos = new THREE.Vector3(6.9, 0, 8.0);
+      ship.position.copy(shipStartPos);
+      scene.add(ship);
+
+      // Patrouille de la Garde
+      const guard = new THREE.Group();
+      const gBody = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.25, 0.36), new THREE.MeshLambertMaterial({ color: 0x1e3a5f }));
+      gBody.position.y = 0.95; guard.add(gBody);
+      const gHead = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), matMetal);
+      gHead.position.y = 1.75; guard.add(gHead);
+      const torchLight = new THREE.PointLight(0xff7b29, 2.0, 12);
+      torchLight.position.set(0.4, 1.5, 0.5); guard.add(torchLight);
+
+      const coneGeo = new THREE.CircleGeometry(6.5, 18, -Math.PI / 6, Math.PI / 3);
+      coneGeo.rotateX(-Math.PI / 2);
+      const visionCone = new THREE.Mesh(coneGeo, new THREE.MeshBasicMaterial({ color: 0xff6b35, transparent: true, opacity: 0.28, side: THREE.DoubleSide }));
+      visionCone.position.y = 0.05; visionCone.rotation.y = Math.PI / 2;
+      guard.add(visionCone);
+      scene.add(guard);
+
+      // Aventurier Joueur
+      const player = new THREE.Group();
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.75, 0.32), new THREE.MeshLambertMaterial({ color: 0x5c3a21 }));
+      torso.position.y = 1.05; player.add(torso);
+      const cloak = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.85, 0.14), new THREE.MeshLambertMaterial({ color: 0x1b332d }));
+      cloak.position.set(0, 1.02, -0.18); player.add(cloak);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 10, 10), new THREE.MeshLambertMaterial({ color: 0x1b332d }));
+      head.position.y = 1.62; player.add(head);
+      const legL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.68, 0.2), matWoodDark); legL.position.set(-0.15, 0.34, 0); player.add(legL);
+      const legR = legL.clone(); legR.position.x = 0.15; player.add(legR);
+
+      const playerLanternMesh = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.24, 0.18), matWindow);
+      playerLanternMesh.position.set(0.36, 0.88, 0.42); player.add(playerLanternMesh);
+      const playerLanternLight = new THREE.PointLight(0xffaa33, 1.8, 12);
+      playerLanternLight.position.set(0.36, 0.98, 0.45); player.add(playerLanternLight);
+
+      const spellMistSphere = new THREE.Mesh(
+        new THREE.SphereGeometry(2.5, 16, 12),
+        new THREE.MeshBasicMaterial({ color: 0x60a5fa, transparent: true, opacity: 0.0, depthWrite: false })
+      );
+      spellMistSphere.position.y = 1.1; player.add(spellMistSphere);
+      scene.add(player);
+
+      // =========================================================================
+      // 5. ÉTAT DU NIVEAU 1, MINICARTE & CONTRÔLES
+      // =========================================================================
+      const state = {
+        le: 35, ae: 30, au: 28,
+        lanternOn: true, spellTimer: 0, isSprinting: false,
+        guardDir: -1, shipArriving: false, shipDocked: false, levelFinished: false,
+        camYaw: 0, camPitch: 0.42, stepPhase: 0
+      };
+
+      const minimapCanvas = document.getElementById('minimap-canvas');
+      const mctx = minimapCanvas.getContext('2d');
+
+      function drawMinimap() {
+        const w = minimapCanvas.width, h = minimapCanvas.height;
+        mctx.fillStyle = '#38576b';
+        mctx.fillRect(0, 0, w, h);
+        mctx.fillStyle = '#c4ae82';
+        mctx.fillRect(10, 26, 120, 32);
+        mctx.fillStyle = '#755b33';
+        [20, 44, 68, 92, 114].forEach(hx => mctx.fillRect(hx - 6, 16, 12, 12));
+        mctx.fillStyle = '#8f6b3e';
+        mctx.fillRect(34, 58, 10, 26);
+        mctx.fillRect(80, 58, 10, 34);
+
+        const toMapX = (wx) => 70 + wx * 3.4;
+        const toMapY = (wz) => 58 + wz * 3.4;
+
+        mctx.fillStyle = '#3d2817';
+        mctx.fillRect(toMapX(ship.position.x) - 4, toMapY(ship.position.z) - 9, 8, 18);
+
+        mctx.fillStyle = '#ef4444';
+        mctx.beginPath(); mctx.arc(toMapX(guard.position.x), toMapY(guard.position.z), 4.5, 0, Math.PI * 2); mctx.fill();
+
+        mctx.fillStyle = state.spellTimer > 0 ? '#60a5fa' : '#facc15';
+        mctx.beginPath(); mctx.arc(toMapX(player.position.x), toMapY(player.position.z), 4.5, 0, Math.PI * 2); mctx.fill();
+      }
+
+      function updateHUD() {
+        document.getElementById('bar-le').style.width = `${(state.le / 35) * 100}%`;
+        document.getElementById('val-le').textContent = `${state.le}`;
+        document.getElementById('bar-ae').style.width = `${(state.ae / 30) * 100}%`;
+        document.getElementById('val-ae').textContent = `${state.ae}`;
+        document.getElementById('bar-au').style.width = `${(state.au / 28) * 100}%`;
+        document.getElementById('val-au').textContent = `${Math.ceil(state.au)}`;
+
+        const eye = document.getElementById('eye-icon');
+        if (state.spellTimer > 0) eye.textContent = '🌫️';
+        else if (!state.lanternOn) eye.textContent = '🌑';
+        else eye.textContent = '👁️';
+      }
+
+      function resetLevel1() {
+        state.le = 35; state.ae = 30; state.au = 28;
+        state.lanternOn = true; state.spellTimer = 0;
+        state.shipArriving = false; state.shipDocked = false; state.levelFinished = false;
+        player.position.set(-11, 1.8, -2.5);
+        player.rotation.y = Math.PI / 2;
+        guard.position.set(11, 1.8, -2.2);
+        state.guardDir = -1;
+        ship.position.copy(shipStartPos);
+        playerLanternLight.visible = true;
+        playerLanternMesh.visible = true;
+        document.getElementById('btn-lantern').classList.add('active');
+        document.getElementById('modal-overlay').classList.remove('show');
+        document.getElementById('quest-step').textContent = '1. Éteignez votre lanterne (🏮) et gagnez le ponton central.';
+        updateHUD();
+        logMsg('[Niveau 1] La patrouille arrive. Éteignez la lanterne et rejoignez le ponton !');
+      }
+
+      function castFogSpell() {
+        if (state.levelFinished) return;
+        if (state.ae < 4) { logMsg('[Magie] Énergie Astrale (AE) insuffisante !'); return; }
+        state.ae -= 4;
+        state.spellTimer = 6.0;
+        sfx.beep(340, 680, 0.55, 'sine', 0.08);
+        joyZone.classList.add('spell-flash');
+        setTimeout(() => joyZone.classList.remove('spell-flash'), 400);
+        const r1 = Math.ceil(Math.random() * 20), r2 = Math.ceil(Math.random() * 20), r3 = Math.ceil(Math.random() * 20);
+        logMsg(`[Nebelwand • 3d20: ${r1}/${r2}/${r3}] Voile de brume invoqué (-4 AE) !`);
+        updateHUD();
+      }
+
+      function toggleLantern() {
+        state.lanternOn = !state.lanternOn;
+        playerLanternLight.visible = state.lanternOn;
+        playerLanternMesh.visible = state.lanternOn;
+        document.getElementById('btn-lantern').classList.toggle('active', state.lanternOn);
+        sfx.beep(600, 260, 0.06, 'square', 0.06);
+        logMsg(state.lanternOn ? '[Équipement] Lanterne rallumée.' : '[Discrétion] Lanterne éteinte ! Vous êtes fondu dans l\'ombre.');
+        updateHUD();
+      }
+
+      // Joystick Tactile + Double-Tap
+      const joyZone = document.getElementById('joystick-zone');
+      const joyKnob = document.getElementById('joystick-knob');
+      let joyInput = { x: 0, y: 0 }, joyTouchId = null, lastJoyTap = 0;
+
+      joyZone.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        const now = performance.now();
+        if (now - lastJoyTap < 340) castFogSpell();
+        lastJoyTap = now;
+        const t = e.changedTouches[0];
+        joyTouchId = t.identifier;
+        moveJoy(t.clientX, t.clientY);
+      }, { passive: false });
+      joyZone.addEventListener('dblclick', castFogSpell);
+
+      joyZone.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        for (const t of e.changedTouches) if (t.identifier === joyTouchId) moveJoy(t.clientX, t.clientY);
+      }, { passive: false });
+
+      const endJoy = (e) => {
+        for (const t of e.changedTouches) {
+          if (t.identifier === joyTouchId) {
+            joyTouchId = null; joyInput = { x: 0, y: 0 };
+            joyKnob.style.transform = 'translate(0px, 0px)';
+          }
+        }
+      };
+      joyZone.addEventListener('touchend', endJoy);
+      joyZone.addEventListener('touchcancel', endJoy);
+
+      function moveJoy(cx, cy) {
+        const r = joyZone.getBoundingClientRect();
+        const maxR = r.width * 0.36;
+        let dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2);
+        const d = Math.hypot(dx, dy);
+        if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
+        joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+        joyInput.x = dx / maxR; joyInput.y = dy / maxR;
+      }
+
+      let camTouchId = null, lastCamX = 0, lastCamY = 0;
+      renderer.domElement.addEventListener('touchstart', (e) => {
+        for (const t of e.changedTouches) {
+          if (camTouchId === null && t.identifier !== joyTouchId) {
+            camTouchId = t.identifier; lastCamX = t.clientX; lastCamY = t.clientY;
+          }
+        }
+      });
+      renderer.domElement.addEventListener('touchmove', (e) => {
+        for (const t of e.changedTouches) {
+          if (t.identifier === camTouchId) {
+            state.camYaw -= (t.clientX - lastCamX) * 0.0075;
+            state.camPitch = THREE.MathUtils.clamp(state.camPitch + (t.clientY - lastCamY) * 0.006, 0.15, 1.1);
+            lastCamX = t.clientX; lastCamY = t.clientY;
+          }
+        }
+      });
+      renderer.domElement.addEventListener('touchend', (e) => {
+        for (const t of e.changedTouches) if (t.identifier === camTouchId) camTouchId = null;
+      });
+
+      const keys = {};
+      window.addEventListener('keydown', (e) => {
+        keys[e.code] = true;
+        if (e.code === 'Space') castFogSpell();
+        if (e.code === 'KeyE') toggleLantern();
+      });
+      window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+      document.getElementById('btn-lantern').addEventListener('click', toggleLantern);
+      document.getElementById('btn-spell').addEventListener('click', castFogSpell);
+      document.getElementById('btn-sprint').addEventListener('click', (e) => {
+        state.isSprinting = !state.isSprinting;
+        e.currentTarget.classList.toggle('active', state.isSprinting);
+      });
+      document.getElementById('btn-restart').addEventListener('click', resetLevel1);
+
+      function getWalkableZone(x, z) {
+        for (const zc of walkableZones) {
+          if (x >= zc.minX && x <= zc.maxX && z >= zc.minZ && z <= zc.maxZ) return zc;
+        }
+        return null;
+      }
+
+      function endLevel(success, reason) {
+        state.levelFinished = true;
+        if (success) sfx.beep(587, 880, 0.9, 'sine', 0.12);
+        else sfx.beep(150, 110, 0.6, 'sawtooth', 0.12);
+
+        document.getElementById('modal-title').textContent = success ? 'Niveau 1 Complet !' : 'Repéré par la Garde !';
+        document.getElementById('modal-desc').textContent = reason;
+        document.getElementById('modal-stats').innerHTML =
+          `Vitalité : <strong>${state.le}/35 LE</strong> • Énergie Astrale : <strong>${state.ae}/30 AE</strong><br>` +
+          `Prochaine étape : <em>Niveau 2 — Course dans la Ville Engloutie contre la Sentinelle</em>`;
+        document.getElementById('modal-overlay').classList.add('show');
+      }
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      resetLevel1();
+      const clock = new THREE.Clock();
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.1);
+        const t = clock.getElapsedTime();
+
+        const pos = waterGeo.attributes.position.array;
+        for (let i = 0; i < pos.length; i += 3) {
+          pos[i + 1] = Math.sin(waterBase[i] * 0.25 + t * 1.8) * 0.14 + Math.cos(waterBase[i + 2] * 0.3 + t * 1.4) * 0.14;
+        }
+        waterGeo.attributes.position.needsUpdate = true;
+
+        if (!state.levelFinished) {
+          if (state.spellTimer > 0) {
+            state.spellTimer = Math.max(0, state.spellTimer - dt);
+            spellMistSphere.material.opacity = 0.28 + Math.sin(t * 6) * 0.08;
+            if (state.spellTimer === 0) updateHUD();
+          } else {
+            spellMistSphere.material.opacity = 0;
+          }
+
+          let mx = joyInput.x, mz = joyInput.y;
+          if (keys['KeyW'] || keys['ArrowUp']) mz -= 1;
+          if (keys['KeyS'] || keys['ArrowDown']) mz += 1;
+          if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
+          if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+
+          const mag = Math.hypot(mx, mz);
+          if (mag > 0.05) {
+            const nx = mx / Math.max(1, mag), nz = mz / Math.max(1, mag);
+            const wx = nx * Math.cos(state.camYaw) + nz * Math.sin(state.camYaw);
+            const wz = -nx * Math.sin(state.camYaw) + nz * Math.cos(state.camYaw);
+            const sprinting = state.isSprinting && state.au > 0.5;
+            const spd = (sprinting ? 6.8 : 4.2) * dt;
+
+            if (sprinting) { state.au = Math.max(0, state.au - dt * 5); updateHUD(); }
+
+            const nextX = player.position.x + wx * spd;
+            const nextZ = player.position.z + wz * spd;
+            const zone = getWalkableZone(nextX, nextZ);
+            if (zone) {
+              player.position.set(nextX, THREE.MathUtils.lerp(player.position.y, zone.y, 0.25), nextZ);
+            }
+
+            const targetRot = Math.atan2(wx, wz);
+            let diff = targetRot - player.rotation.y;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            player.rotation.y += diff * 0.2;
+
+            const freq = sprinting ? 14 : 9;
+            const prevSin = Math.sin(state.stepPhase);
+            state.stepPhase += dt * freq;
+            const curSin = Math.sin(state.stepPhase);
+            if ((prevSin < 0 && curSin >= 0) || (prevSin > 0 && curSin <= 0)) {
+              sfx.beep(zone && zone.isWood ? 135 : 95, 38, 0.08, zone && zone.isWood ? 'triangle' : 'sine', 0.09);
+            }
+            legL.rotation.x = curSin * 0.55;
+            legR.rotation.x = -curSin * 0.55;
+          } else {
+            legL.rotation.x = 0; legR.rotation.x = 0;
+            if (state.au < 28) { state.au = Math.min(28, state.au + dt * 3); updateHUD(); }
+          }
+
+          guard.position.x += state.guardDir * 2.5 * dt;
+          if (guard.position.x < -12) { state.guardDir = 1; guard.rotation.y = Math.PI / 2; }
+          if (guard.position.x > 13)  { state.guardDir = -1; guard.rotation.y = -Math.PI / 2; }
+
+          const distToGuard = player.position.distanceTo(guard.position);
+          const detectRadius = state.spellTimer > 0 ? 1.2 : (state.lanternOn ? 7.2 : 2.8);
+          if (distToGuard < detectRadius) {
+            endLevel(false, state.lanternOn
+              ? 'La lumière de votre lanterne a trahi votre position devant la patrouille d\'Havena !'
+              : 'Vous êtes passé trop près de la garde sans voile de brume.');
+          }
+
+          if (!state.shipArriving && player.position.x > 2.2 && player.position.x < 5.8 && player.position.z > 0.5) {
+            state.shipArriving = true;
+            sfx.beep(587, 880, 0.8, 'sine', 0.1);
+            document.getElementById('quest-step').textContent = '2. Un navire accoste ! Rejoignez l\'embarcadère au bout du ponton.';
+            logMsg('[Événement] Cloche de bord : le navire contrebandier accoste au ponton !');
+          }
+
+          if (state.shipArriving && !state.shipDocked) {
+            ship.position.lerp(shipDockPos, dt * 1.1);
+            if (ship.position.distanceTo(shipDockPos) < 0.35) {
+              state.shipDocked = true;
+              document.getElementById('quest-step').textContent = '3. Le navire est à quai ! Avancez jusqu\'au cercle doré.';
+              logMsg('[Navire à quai] Montez à bord avant le retour de la patrouille !');
+            }
+          }
+
+          targetBeacon.scale.setScalar(1 + Math.sin(t * 4) * 0.12);
+          if (state.shipDocked && player.position.distanceTo(new THREE.Vector3(4, 1.74, 8.2)) < 1.65) {
+            endLevel(true, 'Vous avez éteint votre lanterne, déjoué la ronde de la Garde et embarqué à bord du navire vers la Ville Engloutie !');
+          }
+        }
+
+        ship.position.y = Math.sin(t * 1.8) * 0.08;
+        ship.rotation.z = Math.sin(t * 1.4) * 0.03;
+
+        const distCam = 6.4;
+        const cx = player.position.x + Math.sin(state.camYaw) * Math.cos(state.camPitch) * distCam;
+        const cy = player.position.y + 1.5 + Math.sin(state.camPitch) * distCam;
+        const cz = player.position.z + Math.cos(state.camYaw) * Math.cos(state.camPitch) * distCam;
+        camera.position.lerp(new THREE.Vector3(cx, cy, cz), 0.16);
+        camera.lookAt(player.position.x, player.position.y + 1.35, player.position.z);
+
+        drawMinimap();
+        renderer.render(scene, camera);
+      }
+      animate();
+    })();
+  </script>
+</body>
+</html>
