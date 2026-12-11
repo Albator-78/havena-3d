@@ -1,0 +1,19 @@
+{
+  "name": "Havena 3D — L'Œil Noir",
+  "short_name": "Havena 3D",
+  "description": "Jeu d'aventure et d'infiltration 3D dans l'univers de L'Œil Noir",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#090e14",
+  "theme_color": "#090e14",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%23090e14'/%3E%3Ccircle cx='256' cy='256' r='210' fill='none' stroke='%23c99b49' stroke-width='20'/%3E%3Ctext x='256' y='315' font-size='220' text-anchor='middle' fill='%23f0c97d'%3E%F0%9F%8F%AE%3C/text%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
