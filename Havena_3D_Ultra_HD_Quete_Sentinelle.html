@@ -1,0 +1,4739 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#090e14" />
+  <title>Havena 3D Ultra HD — Exécutable Autonome (Textures PBR 2048px, Ombres & Place d'Havena)</title>
+  <style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+:root {
+  --bg-dark: #090e14;
+  --panel-bg: rgba(14, 20, 28, 0.92);
+  --border-gold: #8c6d3f;
+  --accent-gold: #f0c97d;
+  --text-main: #e8dcc5;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-dark);
+  color: var(--text-main);
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  touch-action: none;
+}
+
+#canvas-container {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+
+.hud-top-left {
+  position: fixed;
+  top: max(8px, env(safe-area-inset-top));
+  left: max(8px, env(safe-area-inset-left));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--panel-bg);
+  border: 2px solid var(--border-gold);
+  border-radius: 10px;
+  padding: 6px 9px;
+  z-index: 25;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.75);
+}
+
+.portrait-ring {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 2px solid #d4a857;
+  background: #1b2633;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.eye-badge {
+  position: absolute;
+  bottom: -4px;
+  right: -4px;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: #0f172a;
+  border: 1px solid #60a5fa;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.65rem;
+}
+
+.vitals-col {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 120px;
+}
+
+.bar-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.62rem;
+  font-weight: 700;
+}
+
+.bar-row span.lbl {
+  width: 18px;
+}
+
+.bar-track {
+  flex: 1;
+  height: 6px;
+  background: #161c24;
+  border: 1px solid #4a3f2d;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.bar-fill-le { width: 100%; height: 100%; background: #dc2626; transition: width 0.2s; }
+.bar-fill-ae { width: 100%; height: 100%; background: #3b82f6; transition: width 0.2s; }
+.bar-fill-au { width: 100%; height: 100%; background: #22c55e; transition: width 0.2s; }
+
+.hud-top-right {
+  position: fixed;
+  top: max(8px, env(safe-area-inset-top));
+  right: max(8px, env(safe-area-inset-right));
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  z-index: 25;
+}
+
+.quest-pill {
+  background: var(--panel-bg);
+  border: 1px solid var(--border-gold);
+  border-radius: 9px;
+  padding: 6px 8px;
+  max-width: 215px;
+  font-size: 0.66rem;
+  line-height: 1.3;
+}
+
+.quest-pill strong {
+  color: var(--accent-gold);
+  display: block;
+  font-size: 0.7rem;
+  margin-bottom: 2px;
+}
+
+.top-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.minimap-frame {
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  border: 2px solid #9c7a44;
+  background: #cbb68d;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+#minimap-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+button {
+  background: #1f2b38;
+  color: #f3e6ce;
+  border: 1px solid #755b33;
+  border-radius: 6px;
+  padding: 4px 7px;
+  font-size: 0.65rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:active {
+  transform: scale(0.95);
+}
+
+button.active {
+  background: #4a391e;
+  border-color: var(--accent-gold);
+  color: #ffe5ad;
+}
+
+button:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+  filter: grayscale(0.8);
+}
+
+button.charm-ready {
+  border-color: #fb7185;
+  box-shadow: 0 0 10px rgba(244, 63, 94, 0.35);
+}
+
+button.charm-active {
+  background: #4c1124;
+  border-color: #fda4af;
+  color: #ffe4e6;
+  box-shadow: 0 0 16px rgba(244, 63, 94, 0.75);
+}
+
+#joystick-zone {
+  position: fixed;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  left: max(16px, env(safe-area-inset-left));
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  background: rgba(20, 29, 40, 0.55);
+  border: 2px solid rgba(240, 201, 125, 0.55);
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#joystick-zone.spell-flash {
+  border-color: #60a5fa;
+  box-shadow: 0 0 20px rgba(59, 130, 246, 0.9);
+}
+
+#joystick-zone.alert-flash {
+  border-color: #dc2626;
+  box-shadow: 0 0 25px rgba(220, 38, 38, 0.9);
+}
+
+#joystick-knob {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #c99b49;
+  border: 2px solid #fff3d6;
+  pointer-events: none;
+}
+
+.joy-hint {
+  position: absolute;
+  bottom: -15px;
+  font-size: 0.56rem;
+  color: #9ec5fe;
+  white-space: nowrap;
+}
+
+#dice-log {
+  position: fixed;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(26, 21, 15, 0.94);
+  border: 1px solid #9c7a44;
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 0.66rem;
+  color: #f5e6c8;
+  z-index: 20;
+  pointer-events: none;
+  white-space: nowrap;
+  max-width: 65vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#player-actions {
+  position: fixed;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  right: max(16px, env(safe-area-inset-right));
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  z-index: 25;
+}
+
+.slot-btn {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  border: 2px solid var(--border-gold);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.58rem;
+  padding: 0;
+}
+
+.slot-btn span {
+  font-size: 1.1rem;
+  line-height: 1.1;
+}
+
+.loot-bar {
+  display: flex;
+  gap: 4px;
+  margin-top: 3px;
+}
+
+.loot-badge {
+  font-size: 0.62rem;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid #4a3f2d;
+  color: #64748b;
+  transition: all 0.25s;
+}
+
+.loot-badge.found {
+  border-color: var(--accent-gold);
+  color: #fde68a;
+  background: rgba(120, 83, 24, 0.65);
+  box-shadow: 0 0 8px rgba(240, 201, 125, 0.4);
+}
+
+#modal-overlay, #dialogue-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(7, 11, 16, 0.88);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+  padding: 16px;
+}
+
+#modal-overlay.show, #dialogue-overlay.show {
+  display: flex;
+}
+
+.dialogue-card {
+  background: linear-gradient(180deg, #16202b 0%, #0f161f 100%);
+  border: 2px solid #c99b49;
+  border-radius: 14px;
+  padding: 16px 18px;
+  max-width: 460px;
+  width: 100%;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.85);
+}
+
+.dialogue-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid rgba(201, 155, 73, 0.35);
+  padding-bottom: 8px;
+}
+
+.dialogue-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #243b55;
+  border: 2px solid #f0c97d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35rem;
+  flex-shrink: 0;
+}
+
+.dialogue-title {
+  color: var(--accent-gold);
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.dialogue-sub {
+  color: #94a3b8;
+  font-size: 0.68rem;
+}
+
+.dialogue-text {
+  font-size: 0.78rem;
+  color: #e8dcc5;
+  line-height: 1.48;
+  margin-bottom: 12px;
+  background: rgba(0, 0, 0, 0.32);
+  padding: 10px 12px;
+  border-radius: 8px;
+  border-left: 3px solid #c99b49;
+}
+
+.dialogue-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.choice-btn {
+  text-align: left;
+  padding: 8px 11px;
+  font-size: 0.73rem;
+  line-height: 1.35;
+  background: #1d2936;
+  border: 1px solid #8c6d3f;
+  border-radius: 8px;
+  color: #f3e6ce;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.choice-btn:hover {
+  background: #2c3d50;
+  border-color: #f0c97d;
+}
+
+.gold-pill {
+  color: #facc15;
+  font-weight: 700;
+  font-size: 0.65rem;
+  margin-left: auto;
+  background: rgba(120, 83, 24, 0.45);
+  border: 1px solid #8c6d3f;
+  border-radius: 5px;
+  padding: 1px 6px;
+}
+
+.modal-card {
+  background: #141d26;
+  border: 2px solid #c99b49;
+  border-radius: 14px;
+  padding: 18px;
+  max-width: 400px;
+  width: 100%;
+  text-align: center;
+}
+
+.modal-card h2 {
+  color: var(--accent-gold);
+  font-size: 1.05rem;
+  margin-bottom: 8px;
+}
+
+.modal-card p {
+  font-size: 0.78rem;
+  color: #cfdbe6;
+  line-height: 1.4;
+  margin-bottom: 12px;
+}
+
+.modal-stats {
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid #4e3f27;
+  border-radius: 8px;
+  padding: 8px;
+  margin-bottom: 12px;
+  font-size: 0.72rem;
+}
+
+  </style>
+  <script>
+    window.addEventListener('error', function (e) {
+      var el = document.getElementById('dice-log');
+      if (el) el.textContent = '[Erreur JS] ' + e.message + ' (L.' + e.lineno + ')';
+    });
+  </script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <div class="hud-top-left">
+    <div class="portrait-ring">
+      🧙‍♂️
+      <div class="eye-badge" id="eye-icon">👁️</div>
+    </div>
+    <div class="vitals-col">
+      <div class="bar-row"><span class="lbl" style="color:#f87171">LE</span><div class="bar-track"><div class="bar-fill-le" id="bar-le"></div></div><span id="val-le">35</span></div>
+      <div class="bar-row"><span class="lbl" style="color:#60a5fa">AE</span><div class="bar-track"><div class="bar-fill-ae" id="bar-ae"></div></div><span id="val-ae">30</span></div>
+      <div class="bar-row"><span class="lbl" style="color:#4ade80">AU</span><div class="bar-track"><div class="bar-fill-au" id="bar-au"></div></div><span id="val-au">28</span></div>
+      <div class="loot-bar" style="flex-wrap:wrap">
+        <span class="loot-badge" id="loot-key" title="Clé en fer forgé">🗝️ Clé</span>
+        <span class="loot-badge" id="loot-map" title="Carte d'Havena">🗺️ Carte</span>
+        <span class="loot-badge" id="loot-ring" title="Bague sertie d'un rubis">💍 Rubis</span>
+        <span class="loot-badge" id="loot-ale" title="Chope de cervoise fraîche">🍺 Cervoise</span>
+        <span class="loot-badge" id="loot-towerkey" title="Clef de la Tour du Bastion">🔑 Tour</span>
+        <span class="loot-badge found" id="loot-ecus" title="Bourse d'écus d'or">🪙 0 écu</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud-top-right">
+    <div class="quest-pill">
+      <strong>Acte I — Niveau 1 : Havena HD</strong>
+      <div id="quest-step">1. Éteignez votre lanterne (🏮) et gagnez le ponton central.</div>
+      <div class="top-btns">
+        <button id="btn-audio">🔇 Audio</button>
+        <button id="btn-landscape">⛶ Paysage</button>
+        <button id="btn-dl-glb" title="Exporter le héros en fichier .glb">💾 .glb</button>
+      </div>
+    </div>
+    <div class="minimap-frame">
+      <canvas id="minimap-canvas" width="140" height="140"></canvas>
+    </div>
+  </div>
+
+  <div id="joystick-zone">
+    <div id="joystick-knob"></div>
+    <div class="joy-hint">2× Tap : Sort Brume</div>
+  </div>
+
+  <div id="dice-log">[Système] Rendu Ultra HD : textures PBR 2048×2048, ombres dynamiques & reflets...</div>
+
+  <div id="player-actions">
+    <button class="slot-btn active" id="btn-lantern"><span>🏮</span>Lanterne</button>
+    <button class="slot-btn" id="btn-spell"><span>🌫️</span>Brume</button>
+    <button class="slot-btn" id="btn-charm" disabled title="Requiert la Bague sertie d'un rubis"><span>💍</span>Charme</button>
+    <button class="slot-btn" id="btn-sprint"><span>🏃</span>Courir</button>
+  </div>
+
+  <div id="modal-overlay">
+    <div class="modal-card">
+      <h2 id="modal-title">Niveau 1 Complet !</h2>
+      <p id="modal-desc"></p>
+      <div class="modal-stats" id="modal-stats"></div>
+      <button class="active" style="padding:9px 18px;font-size:0.8rem" id="btn-restart">Rejouer le Niveau 1</button>
+    </div>
+  </div>
+
+  <div id="dialogue-overlay">
+    <div class="dialogue-card">
+      <div class="dialogue-header">
+        <div class="dialogue-avatar">💂‍♂️🚬</div>
+        <div>
+          <div class="dialogue-title" id="dlg-title">Sentinelle de la Place</div>
+          <div class="dialogue-sub" id="dlg-sub">Controverse nocturne • Havena</div>
+        </div>
+        <div class="gold-pill" id="dlg-gold">🪙 0 écu</div>
+      </div>
+      <div class="dialogue-text" id="dlg-text"></div>
+      <div class="dialogue-choices" id="dlg-choices"></div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/GLTFExporter.js"></script>
+  <script>
+    (function() {
+      if (typeof THREE === 'undefined') {
+        document.getElementById('dice-log').textContent = '[Erreur Réseau] Three.js non chargé.';
+        return;
+      }
+      const GLTFExporter = THREE.GLTFExporter;
+// === MODULE: src/core/EventBus.js ===
+class EventBus {
+  constructor() {
+    this.listeners = new Map();
+  }
+
+  on(event, handler) {
+    if (!this.listeners.has(event)) {
+      this.listeners.set(event, new Set());
+    }
+    this.listeners.get(event).add(handler);
+    return () => this.off(event, handler);
+  }
+
+  off(event, handler) {
+    const set = this.listeners.get(event);
+    if (set) set.delete(handler);
+  }
+
+  emit(event, payload) {
+    const set = this.listeners.get(event);
+    if (!set) return;
+    for (const handler of set) {
+      handler(payload);
+    }
+  }
+}
+// === MODULE: src/core/GameState.js ===
+class GameState {
+  constructor(bus) {
+    this.bus = bus;
+    this.maxLe = 35;
+    this.maxAe = 30;
+    this.maxAu = 28;
+    this.hdEnabled = true;
+    this.reset();
+  }
+
+  reset() {
+    this.le = this.maxLe;
+    this.ae = this.maxAe;
+    this.au = this.maxAu;
+    this.lanternOn = true;
+    this.spellTimer = 0;
+    this.isSprinting = false;
+    this.guardDir = -1;
+    this.shipArriving = false;
+    this.shipDocked = false;
+    this.levelFinished = false;
+    this.camYaw = 0;
+    this.camPitch = 0.42;
+    this.stepPhase = 0;
+    this.guardPhase = 0;
+    this.inStealthCheck = false;
+    this.stealthTimer = 0;
+    this.stealthCooldown = 0;
+    this.hasChestKey = false;
+    this.hasHavenaMap = false;
+    this.hasRubyRing = false;
+    this.charmTimer = 0;
+    this.guardCharmedTimer = 0;
+
+    // Quête de la sentinelle fumeuse (Controverse -> Cervoise -> Clef Tour -> Bourse 20 écus)
+    this.inDialogue = false;
+    this.aleQuestStage = 'none'; // 'none' | 'need_ale' | 'has_tower_key' | 'purse_found' | 'completed'
+    this.hasAle = false;
+    this.hasTowerKey = false;
+    this.ecus = 0;
+    this.squareGuardCooldown = 0;
+
+    this.questStep = '1. Éteignez votre lanterne (🏮) et gagnez le ponton central.';
+  }
+
+  roll3d20() {
+    return [
+      Math.ceil(Math.random() * 20),
+      Math.ceil(Math.random() * 20),
+      Math.ceil(Math.random() * 20),
+    ];
+  }
+
+  notifyHUD() {
+    this.bus.emit('hud:dirty');
+  }
+}
+// === MODULE: src/graphics/ProceduralTextures.js ===
+
+function hash2D(x, y) {
+  const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+  return n - Math.floor(n);
+}
+
+function drawRoundedRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+class MaterialLibrary {
+  constructor(maxAnisotropy = 16, hdMode = true) {
+    this.cache = new Map();
+    this.maxAnisotropy = Math.min(16, Math.max(1, maxAnisotropy));
+    this.texSize = hdMode ? 2048 : 1024;
+  }
+
+  createNightEnvMap() {
+    return this.get('night_env_map_uhd', () => {
+      const w = 512, h = 256;
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+
+      const sky = ctx.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0.0, '#07111e');
+      sky.addColorStop(0.42, '#132742');
+      sky.addColorStop(0.50, '#1e3a5f');
+      sky.addColorStop(0.54, '#0c1c2c');
+      sky.addColorStop(1.0, '#050a10');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+
+      // Lune et halo dans la reflection map
+      const moonGrad = ctx.createRadialGradient(140, 56, 4, 140, 56, 58);
+      moonGrad.addColorStop(0, 'rgba(235, 246, 255, 0.95)');
+      moonGrad.addColorStop(0.25, 'rgba(165, 205, 255, 0.45)');
+      moonGrad.addColorStop(1, 'rgba(30, 58, 95, 0)');
+      ctx.fillStyle = moonGrad;
+      ctx.fillRect(70, 0, 140, 125);
+
+      // Reflets chauds des lanternes du port sur l'horizon
+      [95, 220, 340, 445].forEach((lx) => {
+        const lg = ctx.createRadialGradient(lx, 132, 2, lx, 132, 34);
+        lg.addColorStop(0, 'rgba(255, 175, 75, 0.72)');
+        lg.addColorStop(1, 'rgba(255, 140, 40, 0)');
+        ctx.fillStyle = lg;
+        ctx.fillRect(lx - 36, 96, 72, 72);
+      });
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.mapping = THREE.EquirectangularReflectionMapping;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.needsUpdate = true;
+      return tex;
+    });
+  }
+
+  getGlowSpriteTexture(innerColor = 'rgba(255,220,150,1)', midColor = 'rgba(255,150,45,0.42)') {
+    return this.get(`glow_${innerColor}_${midColor}`, () => {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 128;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(64, 64, 2, 64, 64, 62);
+      g.addColorStop(0, innerColor);
+      g.addColorStop(0.32, midColor);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 128, 128);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    });
+  }
+
+  getSmokeTexture() {
+    return this.get('smoke_puff_uhd', () => {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 128;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(64, 64, 6, 64, 64, 60);
+      g.addColorStop(0, 'rgba(225, 232, 240, 0.65)');
+      g.addColorStop(0.45, 'rgba(185, 198, 214, 0.28)');
+      g.addColorStop(1, 'rgba(148, 163, 184, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 128, 128);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    });
+  }
+
+  get(key, factory) {
+    if (!this.cache.has(key)) {
+      this.cache.set(key, factory());
+    }
+    return this.cache.get(key);
+  }
+
+  configureTexture(tex, repX = 1, repY = 1, isSRGB = false) {
+    if (isSRGB) tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(repX, repY);
+    tex.anisotropy = this.maxAnisotropy;
+    tex.generateMipmaps = true;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  // Convertit une HeightMap en NormalMap tangentielle 2048x2048 optimisée par buffers typés
+  heightToNormalMap(heightCanvas, strength = 2.8) {
+    const w = heightCanvas.width;
+    const h = heightCanvas.height;
+    const srcData = heightCanvas.getContext('2d').getImageData(0, 0, w, h).data;
+    const lum = new Float32Array(w * h);
+    const inv255 = 1.0 / 255.0;
+    for (let i = 0, p = 0; i < lum.length; i++, p += 4) {
+      lum[i] = srcData[p] * inv255;
+    }
+
+    const normCanvas = document.createElement('canvas');
+    normCanvas.width = w;
+    normCanvas.height = h;
+    const dstCtx = normCanvas.getContext('2d');
+    const dstImg = dstCtx.createImageData(w, h);
+    const dst = dstImg.data;
+    const wMask = w - 1;
+    const hMask = h - 1;
+
+    for (let y = 0; y < h; y++) {
+      const ym = ((y - 1) & hMask) * w;
+      const y0 = y * w;
+      const yp = ((y + 1) & hMask) * w;
+      for (let x = 0; x < w; x++) {
+        const xm = (x - 1) & wMask;
+        const xp = (x + 1) & wMask;
+
+        const tl = lum[ym + xm], t = lum[ym + x], tr = lum[ym + xp];
+        const l  = lum[y0 + xm],                  r  = lum[y0 + xp];
+        const bl = lum[yp + xm], b = lum[yp + x], br = lum[yp + xp];
+
+        const dX = (tr + 2.0 * r + br) - (tl + 2.0 * l + bl);
+        const dY = (bl + 2.0 * b + br) - (tl + 2.0 * t + tr);
+
+        let nx = -dX * strength;
+        let ny = -dY * strength;
+        const invLen = 1.0 / Math.sqrt(nx * nx + ny * ny + 1.0);
+        nx *= invLen;
+        ny *= invLen;
+        const nz = invLen;
+
+        const idx = (y0 + x) * 4;
+        dst[idx]     = (nx * 0.5 + 0.5) * 255;
+        dst[idx + 1] = (ny * 0.5 + 0.5) * 255;
+        dst[idx + 2] = (nz * 0.5 + 0.5) * 255;
+        dst[idx + 3] = 255;
+      }
+    }
+
+    dstCtx.putImageData(dstImg, 0, 0);
+    return new THREE.CanvasTexture(normCanvas);
+  }
+
+  // 1. PAVÉS HUMIDES D'HAVENA (1024x1024 + Normal Map + Roughness Map + Mousse)
+  getCobble(repX = 9, repY = 3) {
+    return this.get(`cobble_hd_${repX}_${repY}_${this.texSize}`, () => {
+      const size = this.texSize;
+      const scale = size / 256;
+      const cCol = document.createElement('canvas');
+      const cHeight = document.createElement('canvas');
+      const cRough = document.createElement('canvas');
+      cCol.width = cHeight.width = cRough.width = size;
+      cCol.height = cHeight.height = cRough.height = size;
+
+      const ctx = cCol.getContext('2d');
+      const htx = cHeight.getContext('2d');
+      const rtx = cRough.getContext('2d');
+
+      // Mortier sombre humide dans les interstices
+      ctx.fillStyle = '#0f141a';
+      ctx.fillRect(0, 0, size, size);
+      htx.fillStyle = '#121212';
+      htx.fillRect(0, 0, size, size);
+      rtx.fillStyle = '#555555';
+      rtx.fillRect(0, 0, size, size);
+
+      const rows = 8;
+      const cols = 8;
+      const cw = size / cols;
+      const ch = size / rows;
+
+      for (let r = 0; r < rows; r++) {
+        const offset = (r % 2) * (cw * 0.5);
+        for (let col = -1; col <= cols; col++) {
+          const jitterX = (hash2D(col, r) - 0.5) * 3 * scale;
+          const jitterY = (hash2D(r, col) - 0.5) * 2 * scale;
+          const x = col * cw + offset + 3 * scale + jitterX;
+          const y = r * ch + 3 * scale + jitterY;
+          const w = cw - 6 * scale;
+          const h = ch - 6 * scale;
+          const seed = hash2D(col * 13.7, r * 29.3);
+          const base = 52 + Math.floor(seed * 32);
+          const warmTint = hash2D(r * 7, col * 19) > 0.65 ? 8 : 0;
+
+          // Dégradé minéral de pierre taillée
+          const grad = ctx.createRadialGradient(
+            x + w * 0.38, y + h * 0.35, 2 * scale,
+            x + w * 0.5, y + h * 0.5, w * 0.72
+          );
+          grad.addColorStop(0, `rgb(${base + 22 + warmTint}, ${base + 26}, ${base + 34})`);
+          grad.addColorStop(0.75, `rgb(${base + warmTint}, ${base + 4}, ${base + 12})`);
+          grad.addColorStop(1, `rgb(${base - 18}, ${base - 14}, ${base - 6})`);
+          ctx.fillStyle = grad;
+          drawRoundedRect(ctx, x, y, w, h, 7 * scale);
+          ctx.fill();
+
+          // Micro-grain minéral HD
+          const grainCount = Math.floor(55 * scale);
+          for (let g = 0; g < grainCount; g++) {
+            const gx = x + hash2D(g, col + r * 11) * (w - 3 * scale);
+            const gy = y + hash2D(col + g, r * 17) * (h - 3 * scale);
+            const gSize = (1 + (g % 2)) * (scale * 0.65);
+            ctx.fillStyle = g % 2 === 0 ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.18)';
+            ctx.fillRect(gx, gy, gSize, gSize);
+          }
+
+          // Mousse marine verdâtre dans certains joints
+          if (seed > 0.72) {
+            ctx.fillStyle = 'rgba(26, 58, 42, 0.42)';
+            ctx.beginPath();
+            ctx.arc(x + w * 0.15, y + h * 0.88, 5 * scale, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Dôme de hauteur du pavé + micro-aspérités
+          const hGrad = htx.createRadialGradient(
+            x + w * 0.48, y + h * 0.46, 2 * scale,
+            x + w * 0.5, y + h * 0.5, w * 0.68
+          );
+          hGrad.addColorStop(0, '#ffffff');
+          hGrad.addColorStop(0.72, '#b4b4b4');
+          hGrad.addColorStop(0.92, '#5a5a5a');
+          hGrad.addColorStop(1, '#1a1a1a');
+          htx.fillStyle = hGrad;
+          drawRoundedRect(htx, x, y, w, h, 7 * scale);
+          htx.fill();
+
+          // Rugosité pierre
+          rtx.fillStyle = `rgb(${155 + Math.floor(seed * 45)}, ${155 + Math.floor(seed * 45)}, ${155 + Math.floor(seed * 45)})`;
+          drawRoundedRect(rtx, x, y, w, h, 7 * scale);
+          rtx.fill();
+        }
+      }
+
+      // Flaques d'eau miroir haute définition
+      const puddles = [
+        { x: 64 * scale, y: 74 * scale, rx: 48 * scale, ry: 29 * scale },
+        { x: 190 * scale, y: 184 * scale, rx: 54 * scale, ry: 33 * scale },
+        { x: 138 * scale, y: 46 * scale, rx: 32 * scale, ry: 21 * scale }
+      ];
+      for (const p of puddles) {
+        const pGrad = rtx.createRadialGradient(p.x, p.y, 4 * scale, p.x, p.y, p.rx);
+        pGrad.addColorStop(0, '#050505');
+        pGrad.addColorStop(0.68, '#141414');
+        pGrad.addColorStop(1, 'rgba(165,165,165,0)');
+        rtx.fillStyle = pGrad;
+        rtx.beginPath();
+        rtx.ellipse(p.x, p.y, p.rx, p.ry, 0.2, 0, Math.PI * 2);
+        rtx.fill();
+
+        // Aplanit la normal map sur la surface de la flaque
+        htx.fillStyle = 'rgba(130, 130, 130, 0.85)';
+        htx.beginPath();
+        htx.ellipse(p.x, p.y, p.rx * 0.82, p.ry * 0.82, 0.2, 0, Math.PI * 2);
+        htx.fill();
+
+        ctx.fillStyle = 'rgba(7, 15, 25, 0.48)';
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y, p.rx * 0.88, p.ry * 0.88, 0.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const map = this.configureTexture(new THREE.CanvasTexture(cCol), repX, repY, true);
+      const normalMap = this.configureTexture(this.heightToNormalMap(cHeight, 2.8), repX, repY, false);
+      const roughnessMap = this.configureTexture(new THREE.CanvasTexture(cRough), repX, repY, false);
+
+      return new THREE.MeshStandardMaterial({
+        map,
+        normalMap,
+        normalScale: new THREE.Vector2(1.15, 1.15),
+        roughnessMap,
+        roughness: 0.88,
+        metalness: 0.24
+      });
+    });
+  }
+
+  // 2. COLOMBAGES & CRÉPI MÉDIÉVAL HD (1024x1024 + Normal Map + Veinage bois)
+  getTimber() {
+    return this.get(`timber_hd_${this.texSize}`, () => {
+      const size = this.texSize;
+      const scale = size / 256;
+      const cCol = document.createElement('canvas');
+      const cHeight = document.createElement('canvas');
+      cCol.width = cHeight.width = size;
+      cCol.height = cHeight.height = size;
+      const ctx = cCol.getContext('2d');
+      const htx = cHeight.getContext('2d');
+
+      // Crépi chaud texturé
+      ctx.fillStyle = '#bca98a';
+      ctx.fillRect(0, 0, size, size);
+      htx.fillStyle = '#686868';
+      htx.fillRect(0, 0, size, size);
+
+      // Grain d'enduit à la chaux
+      const plasterDots = Math.floor(2400 * scale);
+      for (let i = 0; i < plasterDots; i++) {
+        const x = hash2D(i, 1.3) * size;
+        const y = hash2D(i, 7.9) * size;
+        const r = (1 + (i % 3)) * scale * 0.7;
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(58, 44, 30, 0.08)' : 'rgba(255, 249, 235, 0.09)';
+        ctx.fillRect(x, y, r, r);
+        htx.fillStyle = i % 2 === 0 ? '#585858' : '#7c7c7c';
+        htx.fillRect(x, y, r, r);
+      }
+
+      // Traces d'humidité sous les poutres
+      const dampGrad = ctx.createLinearGradient(0, 0, 0, size);
+      dampGrad.addColorStop(0, 'rgba(30, 24, 16, 0.22)');
+      dampGrad.addColorStop(0.18, 'rgba(30, 24, 16, 0.0)');
+      dampGrad.addColorStop(0.82, 'rgba(24, 32, 22, 0.0)');
+      dampGrad.addColorStop(1, 'rgba(24, 32, 22, 0.28)');
+      ctx.fillStyle = dampGrad;
+      ctx.fillRect(0, 0, size, size);
+
+      const drawBeam = (x, y, w, h, horizontal = true) => {
+        ctx.fillStyle = '#332012';
+        ctx.fillRect(x, y, w, h);
+        htx.fillStyle = '#dcdcdc';
+        htx.fillRect(x, y, w, h);
+
+        // Fibres de bois dans la poutre
+        ctx.fillStyle = 'rgba(18, 10, 4, 0.35)';
+        htx.fillStyle = '#b8b8b8';
+        const steps = horizontal ? Math.floor(h / (2 * scale)) : Math.floor(w / (2 * scale));
+        for (let s = 1; s < steps; s++) {
+          if (horizontal) {
+            ctx.fillRect(x, y + s * 2 * scale, w, 0.8 * scale);
+            htx.fillRect(x, y + s * 2 * scale, w, 0.8 * scale);
+          } else {
+            ctx.fillRect(x + s * 2 * scale, y, 0.8 * scale, h);
+            htx.fillRect(x + s * 2 * scale, y, 0.8 * scale, h);
+          }
+        }
+
+        // Chevilles en bois aux intersections
+        ctx.fillStyle = '#1b0f07';
+        ctx.beginPath();
+        ctx.arc(x + 8 * scale, y + 8 * scale, 2.2 * scale, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#1a0f07';
+        ctx.lineWidth = 2 * scale;
+        ctx.strokeRect(x, y, w, h);
+      };
+
+      drawBeam(0, 0, size, 18 * scale, true);
+      drawBeam(0, 120 * scale, size, 16 * scale, true);
+      drawBeam(0, 238 * scale, size, 18 * scale, true);
+      drawBeam(0, 0, 18 * scale, size, false);
+      drawBeam(120 * scale, 0, 16 * scale, size, false);
+      drawBeam(238 * scale, 0, 18 * scale, size, false);
+
+      // Écharpes obliques
+      ctx.lineWidth = 14 * scale;
+      ctx.strokeStyle = '#332012';
+      htx.lineWidth = 14 * scale;
+      htx.strokeStyle = '#d8d8d8';
+      ctx.beginPath();
+      ctx.moveTo(18 * scale, 120 * scale); ctx.lineTo(120 * scale, 18 * scale);
+      ctx.moveTo(238 * scale, 120 * scale); ctx.lineTo(136 * scale, 18 * scale);
+      ctx.stroke();
+      htx.beginPath();
+      htx.moveTo(18 * scale, 120 * scale); htx.lineTo(120 * scale, 18 * scale);
+      htx.moveTo(238 * scale, 120 * scale); htx.lineTo(136 * scale, 18 * scale);
+      htx.stroke();
+
+      const map = this.configureTexture(new THREE.CanvasTexture(cCol), 1, 1, true);
+      const normalMap = this.configureTexture(this.heightToNormalMap(cHeight, 2.2), 1, 1, false);
+
+      return new THREE.MeshStandardMaterial({
+        map,
+        normalMap,
+        normalScale: new THREE.Vector2(0.95, 0.95),
+        roughness: 0.84
+      });
+    });
+  }
+
+  // 3. PLANCHES DE BOIS MARIN HD (1024x1024 + Normal Map + Veinage & Clous)
+  getPlank(repX = 2, repY = 5) {
+    return this.get(`plank_hd_${repX}_${repY}_${this.texSize}`, () => {
+      const size = this.texSize;
+      const scale = size / 256;
+      const cCol = document.createElement('canvas');
+      const cHeight = document.createElement('canvas');
+      const cRough = document.createElement('canvas');
+      cCol.width = cHeight.width = cRough.width = size;
+      cCol.height = cHeight.height = cRough.height = size;
+      const ctx = cCol.getContext('2d');
+      const htx = cHeight.getContext('2d');
+      const rtx = cRough.getContext('2d');
+
+      const planks = 8;
+      const ph = size / planks;
+      for (let i = 0; i < planks; i++) {
+        const y = i * ph;
+        const tone = 66 + ((i * 29) % 28);
+        ctx.fillStyle = `rgb(${tone + 20}, ${tone + 2}, ${Math.floor(tone * 0.64)})`;
+        ctx.fillRect(0, y + 2 * scale, size, ph - 3 * scale);
+
+        htx.fillStyle = '#c8c8c8';
+        htx.fillRect(0, y + 2 * scale, size, ph - 3 * scale);
+
+        rtx.fillStyle = `rgb(${145 + (i % 3) * 18}, ${145 + (i % 3) * 18}, ${145 + (i % 3) * 18})`;
+        rtx.fillRect(0, y + 2 * scale, size, ph - 3 * scale);
+
+        // Veinage ondulé haute définition + nœuds du bois
+        for (let v = 0; v < 14; v++) {
+          const vy = y + (3 + v * 2.1) * scale;
+          ctx.strokeStyle = v % 2 === 0 ? 'rgba(28, 15, 6, 0.24)' : 'rgba(255, 220, 175, 0.06)';
+          ctx.lineWidth = (0.8 + (v % 2) * 0.5) * scale;
+          htx.strokeStyle = v % 2 === 0 ? '#a8a8a8' : '#dcdcdc';
+          htx.lineWidth = 0.9 * scale;
+
+          ctx.beginPath();
+          htx.beginPath();
+          for (let x = 0; x <= size; x += 16 * scale) {
+            const wave = Math.sin(x * 0.025 + i * 1.7 + v * 0.5) * 1.4 * scale;
+            if (x === 0) {
+              ctx.moveTo(x, vy + wave);
+              htx.moveTo(x, vy + wave);
+            } else {
+              ctx.lineTo(x, vy + wave);
+              htx.lineTo(x, vy + wave);
+            }
+          }
+          ctx.stroke();
+          htx.stroke();
+        }
+
+        // Clous en fer forgé oxydés
+        const nailPositions = [12 * scale, size * 0.5, size - 14 * scale];
+        for (const nx of nailPositions) {
+          [y + 6 * scale, y + ph - 8 * scale].forEach((ny) => {
+            ctx.fillStyle = '#18181b';
+            ctx.beginPath();
+            ctx.arc(nx, ny, 2.2 * scale, 0, Math.PI * 2);
+            ctx.fill();
+
+            htx.fillStyle = '#ffffff';
+            htx.beginPath();
+            htx.arc(nx, ny, 2.2 * scale, 0, Math.PI * 2);
+            htx.fill();
+          });
+        }
+
+        // Rainure profonde entre les planches
+        ctx.fillStyle = '#160c05';
+        ctx.fillRect(0, y, size, 2.5 * scale);
+        htx.fillStyle = '#101010';
+        htx.fillRect(0, y, size, 3.0 * scale);
+      }
+
+      const map = this.configureTexture(new THREE.CanvasTexture(cCol), repX, repY, true);
+      const normalMap = this.configureTexture(this.heightToNormalMap(cHeight, 2.4), repX, repY, false);
+      const roughnessMap = this.configureTexture(new THREE.CanvasTexture(cRough), repX, repY, false);
+
+      return new THREE.MeshStandardMaterial({
+        map,
+        normalMap,
+        normalScale: new THREE.Vector2(1.0, 1.0),
+        roughnessMap,
+        roughness: 0.66
+      });
+    });
+  }
+
+  // 4. CAISSES EN BOIS CERCLÉES HD (1024x1024 + Normal Map)
+  getCrate() {
+    return this.get(`crate_hd_${this.texSize}`, () => {
+      const size = this.texSize;
+      const scale = size / 256;
+      const cCol = document.createElement('canvas');
+      const cHeight = document.createElement('canvas');
+      cCol.width = cHeight.width = size;
+      cCol.height = cHeight.height = size;
+      const ctx = cCol.getContext('2d');
+      const htx = cHeight.getContext('2d');
+
+      ctx.fillStyle = '#5e3f23';
+      ctx.fillRect(0, 0, size, size);
+      htx.fillStyle = '#848484';
+      htx.fillRect(0, 0, size, size);
+
+      for (let y = 24 * scale; y < size - 24 * scale; y += 28 * scale) {
+        ctx.fillStyle = '#29170a';
+        ctx.fillRect(18 * scale, y, size - 36 * scale, 3 * scale);
+        htx.fillStyle = '#282828';
+        htx.fillRect(18 * scale, y, size - 36 * scale, 3 * scale);
+
+        // Veinage horizontal des lattes
+        ctx.fillStyle = 'rgba(255, 225, 185, 0.06)';
+        ctx.fillRect(20 * scale, y + 6 * scale, size - 40 * scale, 2 * scale);
+      }
+
+      // Renforts diagonaux et cadre épais
+      ctx.strokeStyle = '#3b2412';
+      ctx.lineWidth = 22 * scale;
+      ctx.strokeRect(11 * scale, 11 * scale, size - 22 * scale, size - 22 * scale);
+      htx.strokeStyle = '#f2f2f2';
+      htx.lineWidth = 22 * scale;
+      htx.strokeRect(11 * scale, 11 * scale, size - 22 * scale, size - 22 * scale);
+
+      ctx.beginPath();
+      ctx.moveTo(16 * scale, 16 * scale);
+      ctx.lineTo(size - 16 * scale, size - 16 * scale);
+      ctx.stroke();
+      htx.beginPath();
+      htx.moveTo(16 * scale, 16 * scale);
+      htx.lineTo(size - 16 * scale, size - 16 * scale);
+      htx.stroke();
+
+      // Équerres métalliques aux 4 coins
+      ctx.fillStyle = '#27272a';
+      htx.fillStyle = '#ffffff';
+      const corner = 24 * scale;
+      [[0, 0], [size - corner, 0], [0, size - corner], [size - corner, size - corner]].forEach(([cx, cy]) => {
+        ctx.fillRect(cx, cy, corner, corner);
+        htx.fillRect(cx, cy, corner, corner);
+      });
+
+      const map = this.configureTexture(new THREE.CanvasTexture(cCol), 1, 1, true);
+      const normalMap = this.configureTexture(this.heightToNormalMap(cHeight, 2.5), 1, 1, false);
+
+      return new THREE.MeshStandardMaterial({
+        map,
+        normalMap,
+        normalScale: new THREE.Vector2(1.05, 1.05),
+        roughness: 0.76
+      });
+    });
+  }
+
+  // 5. PIERRE DE TAILLE DU BASTION HD (1024x1024 + Normal Map)
+  getAshlarStone(repX = 3, repY = 3) {
+    return this.get(`ashlar_hd_${repX}_${repY}_${this.texSize}`, () => {
+      const size = this.texSize;
+      const scale = size / 256;
+      const cCol = document.createElement('canvas');
+      const cHeight = document.createElement('canvas');
+      cCol.width = cHeight.width = size;
+      cCol.height = cHeight.height = size;
+      const ctx = cCol.getContext('2d');
+      const htx = cHeight.getContext('2d');
+
+      ctx.fillStyle = '#262b33';
+      ctx.fillRect(0, 0, size, size);
+      htx.fillStyle = '#181818';
+      htx.fillRect(0, 0, size, size);
+
+      const rows = 8;
+      const cols = 4;
+      const bw = size / cols;
+      const bh = size / rows;
+
+      for (let r = 0; r < rows; r++) {
+        const shift = (r % 2) * (bw * 0.5);
+        for (let c = -1; c <= cols; c++) {
+          const x = c * bw + shift + 2 * scale;
+          const y = r * bh + 2 * scale;
+          const w = bw - 4 * scale;
+          const h = bh - 4 * scale;
+          const s = hash2D(c * 11, r * 23);
+          const tone = 74 + Math.floor(s * 24);
+
+          ctx.fillStyle = `rgb(${tone}, ${tone + 6}, ${tone + 14})`;
+          ctx.fillRect(x, y, w, h);
+
+          htx.fillStyle = `rgb(${180 + Math.floor(s * 45)}, ${180 + Math.floor(s * 45)}, ${180 + Math.floor(s * 45)})`;
+          htx.fillRect(x, y, w, h);
+
+          // Chanfrein d'arête
+          ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+          ctx.lineWidth = 1.5 * scale;
+          ctx.strokeRect(x + scale, y + scale, w - 2 * scale, h - 2 * scale);
+        }
+      }
+
+      const map = this.configureTexture(new THREE.CanvasTexture(cCol), repX, repY, true);
+      const normalMap = this.configureTexture(this.heightToNormalMap(cHeight, 2.2), repX, repY, false);
+
+      return new THREE.MeshStandardMaterial({
+        map,
+        normalMap,
+        normalScale: new THREE.Vector2(1.0, 1.0),
+        roughness: 0.85,
+        metalness: 0.14
+      });
+    });
+  }
+
+  // 6. ARDOISES DES TOITS D'HAVENA HD (1024x1024 + Normal Map)
+  getRoofSlate(repX = 4, repY = 4) {
+    return this.get(`slate_hd_${repX}_${repY}_${this.texSize}`, () => {
+      const size = this.texSize;
+      const scale = size / 256;
+      const cCol = document.createElement('canvas');
+      const cHeight = document.createElement('canvas');
+      cCol.width = cHeight.width = size;
+      cCol.height = cHeight.height = size;
+      const ctx = cCol.getContext('2d');
+      const htx = cHeight.getContext('2d');
+
+      ctx.fillStyle = '#121822';
+      ctx.fillRect(0, 0, size, size);
+      htx.fillStyle = '#202020';
+      htx.fillRect(0, 0, size, size);
+
+      const rows = 12;
+      const cols = 10;
+      const tw = size / cols;
+      const th = size / rows;
+
+      for (let r = 0; r < rows; r++) {
+        const shift = (r % 2) * (tw * 0.5);
+        for (let c = -1; c <= cols; c++) {
+          const x = c * tw + shift + scale;
+          const y = r * th + scale;
+          const w = tw - 2 * scale;
+          const h = th - 1.5 * scale;
+          const s = hash2D(c * 17, r * 31);
+          const base = 30 + Math.floor(s * 18);
+
+          ctx.fillStyle = `rgb(${base}, ${base + 9}, ${base + 22})`;
+          ctx.fillRect(x, y, w, h);
+
+          const g = htx.createLinearGradient(x, y, x, y + h);
+          g.addColorStop(0, '#707070');
+          g.addColorStop(1, '#efefef');
+          htx.fillStyle = g;
+          htx.fillRect(x, y, w, h);
+        }
+      }
+
+      const map = this.configureTexture(new THREE.CanvasTexture(cCol), repX, repY, true);
+      const normalMap = this.configureTexture(this.heightToNormalMap(cHeight, 2.0), repX, repY, false);
+
+      return new THREE.MeshStandardMaterial({
+        map,
+        normalMap,
+        normalScale: new THREE.Vector2(0.9, 0.9),
+        roughness: 0.65,
+        metalness: 0.18
+      });
+    });
+  }
+
+  getStandard(key, options) {
+    return this.get(key, () => new THREE.MeshStandardMaterial(options));
+  }
+
+  getBasic(key, options) {
+    return this.get(key, () => new THREE.MeshBasicMaterial(options));
+  }
+}
+// === MODULE: src/graphics/WaterShader.js ===
+
+const WATER_VERTEX_SHADER = `
+  uniform float uTime;
+  varying vec3 vWorldPos;
+  varying vec3 vNormal;
+  varying float vCrest;
+
+  vec3 gerstnerWave(vec2 pos, vec2 dir, float steepness, float wavelength, float speed, inout vec3 tangent, inout vec3 binormal) {
+    float k = 6.2831853 / wavelength;
+    float c = sqrt(9.8 / k) * speed;
+    vec2 d = normalize(dir);
+    float f = k * (dot(d, pos) - c * uTime);
+    float a = steepness / k;
+
+    tangent += vec3(
+      -d.x * d.x * (steepness * sin(f)),
+      d.x * (steepness * cos(f)),
+      -d.x * d.y * (steepness * sin(f))
+    );
+    binormal += vec3(
+      -d.x * d.y * (steepness * sin(f)),
+      d.y * (steepness * cos(f)),
+      -d.y * d.y * (steepness * sin(f))
+    );
+    return vec3(d.x * (a * cos(f)), a * sin(f), d.y * (a * cos(f)));
+  }
+
+  void main() {
+    vec4 worldBase = modelMatrix * vec4(position, 1.0);
+    vec2 xz = worldBase.xz;
+
+    vec3 tangent = vec3(1.0, 0.0, 0.0);
+    vec3 binormal = vec3(0.0, 0.0, 1.0);
+    vec3 offset = vec3(0.0);
+
+    offset += gerstnerWave(xz, vec2(0.8, 0.5), 0.14, 9.5, 0.85, tangent, binormal);
+    offset += gerstnerWave(xz, vec2(-0.4, 0.9), 0.11, 5.2, 1.05, tangent, binormal);
+    offset += gerstnerWave(xz, vec2(0.3, -0.85), 0.08, 2.9, 1.25, tangent, binormal);
+    offset += gerstnerWave(xz, vec2(-0.85, -0.35), 0.06, 1.7, 1.45, tangent, binormal);
+
+    worldBase.xyz += offset;
+    vWorldPos = worldBase.xyz;
+    vNormal = normalize(cross(binormal, tangent));
+    vCrest = offset.y;
+
+    gl_Position = projectionMatrix * viewMatrix * worldBase;
+  }
+`;
+
+const WATER_FRAGMENT_SHADER = `
+  uniform float uTime;
+  uniform vec3 uDeepColor;
+  uniform vec3 uShallowColor;
+  uniform vec3 uSkyColor;
+  uniform vec3 uMoonDir;
+  uniform vec3 uMoonColor;
+  uniform vec3 uPlayerPos;
+  uniform float uLanternIntensity;
+  uniform vec3 uFogColor;
+  uniform float uFogDensity;
+
+  varying vec3 vWorldPos;
+  varying vec3 vNormal;
+  varying float vCrest;
+
+  void main() {
+    float micro1 = sin(vWorldPos.x * 2.4 + uTime * 2.2) * cos(vWorldPos.z * 2.1 - uTime * 1.7);
+    float micro2 = cos(vWorldPos.x * 3.8 - uTime * 1.9) * sin(vWorldPos.z * 3.5 + uTime * 2.5);
+    float micro3 = sin(vWorldPos.x * 7.2 + vWorldPos.z * 6.4 - uTime * 3.1);
+    vec3 N = normalize(vNormal + vec3((micro1 + micro3 * 0.35) * 0.09, 0.0, (micro2 - micro3 * 0.35) * 0.09));
+
+    vec3 V = normalize(cameraPosition - vWorldPos);
+    float NdotV = max(dot(N, V), 0.001);
+
+    float fresnel = pow(1.0 - NdotV, 3.5);
+    vec3 waterBase = mix(uDeepColor, uShallowColor, clamp(vCrest * 2.4 + 0.45, 0.0, 1.0));
+    vec3 color = mix(waterBase, uSkyColor * 0.68, fresnel * 0.74);
+
+    vec3 H = normalize(uMoonDir + V);
+    float spec = pow(max(dot(N, H), 0.0), 110.0);
+    color += uMoonColor * spec * 1.25;
+
+    vec3 toLantern = (uPlayerPos + vec3(0.0, 0.9, 0.0)) - vWorldPos;
+    float distL = length(toLantern);
+    if (distL < 14.0 && uLanternIntensity > 0.01) {
+      vec3 L = toLantern / distL;
+      vec3 HL = normalize(L + V);
+      float atten = pow(max(0.0, 1.0 - distL / 14.0), 2.0);
+      float specL = pow(max(dot(N, HL), 0.0), 46.0);
+      color += vec3(1.0, 0.62, 0.2) * (specL * 0.85 + 0.14) * atten * uLanternIntensity;
+    }
+
+    float dropCell = fract(sin(dot(floor(vWorldPos.xz * 2.2), vec2(12.9898, 78.233))) * 43758.5453);
+    float dropPhase = fract(uTime * 1.4 + dropCell * 6.28);
+    float dropDist = length(fract(vWorldPos.xz * 2.2) - 0.5);
+    float ripple = smoothstep(0.04, 0.0, abs(dropDist - dropPhase * 0.42)) * (1.0 - dropPhase);
+    color += uMoonColor * ripple * 0.30;
+
+    float quayDist = abs(vWorldPos.z + 0.5);
+    float foamMask = smoothstep(0.65, 0.0, quayDist) * step(-18.0, vWorldPos.x) * step(vWorldPos.x, 18.0);
+    float foamWave = sin(vWorldPos.x * 3.0 + uTime * 3.0) * 0.5 + 0.5;
+    color = mix(color, vec3(0.58, 0.72, 0.80), foamMask * foamWave * 0.34);
+
+    float camDist = length(cameraPosition - vWorldPos);
+    float fogFactor = 1.0 - exp(-uFogDensity * uFogDensity * camDist * camDist);
+    color = mix(color, uFogColor, clamp(fogFactor, 0.0, 1.0));
+
+    gl_FragColor = vec4(color, 1.0);
+  }
+`;
+
+function createOceanWater(scene) {
+  const uniforms = {
+    uTime: { value: 0 },
+    uDeepColor: { value: new THREE.Color(0x071926) },
+    uShallowColor: { value: new THREE.Color(0x164663) },
+    uSkyColor: { value: new THREE.Color(0x284366) },
+    uMoonDir: { value: new THREE.Vector3(-0.4, 0.75, -0.5).normalize() },
+    uMoonColor: { value: new THREE.Color(0xbfd9ff) },
+    uPlayerPos: { value: new THREE.Vector3(-11, 1.8, -2.5) },
+    uLanternIntensity: { value: 1.0 },
+    uFogColor: { value: new THREE.Color(0x0b121c) },
+    uFogDensity: { value: 0.021 }
+  };
+
+  const geo = new THREE.PlaneGeometry(190, 190, 180, 180);
+  geo.rotateX(-Math.PI / 2);
+
+  const mat = new THREE.ShaderMaterial({
+    uniforms,
+    vertexShader: WATER_VERTEX_SHADER,
+    fragmentShader: WATER_FRAGMENT_SHADER
+  });
+
+  const mesh = new THREE.Mesh(geo, mat);
+  scene.add(mesh);
+
+  return { mesh, uniforms };
+}
+// === MODULE: src/entities/CharacterFactory.js ===
+
+function buildHeroCharacter(materials) {
+  const root = new THREE.Group();
+  root.name = 'AventurierHavena';
+
+  const matTunic = materials.getStandard('heroTunic', { color: 0x4b3321, roughness: 0.78 });
+  const matCloak = materials.getStandard('heroCloak', { color: 0x162e29, roughness: 0.85, side: THREE.DoubleSide });
+  const matSkin = materials.getStandard('heroSkin', { color: 0xd9a787, roughness: 0.62 });
+  const matLeather = materials.getStandard('heroLeather', { color: 0x26170d, roughness: 0.48 });
+  const matMetal = materials.getStandard('heroMetal', { color: 0x9aa5b1, roughness: 0.25, metalness: 0.85 });
+  const matHat = materials.getStandard('heroHat', { color: 0x1a2636, roughness: 0.78 });
+
+  const hips = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.21, 0.22, 14), matTunic);
+  hips.position.y = 0.82;
+  root.add(hips);
+
+  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.215, 0.215, 0.07, 14), matLeather);
+  belt.position.y = 0.84;
+  root.add(belt);
+
+  const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.04), matMetal);
+  buckle.position.set(0, 0.84, 0.205);
+  root.add(buckle);
+
+  const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.19, 0.48, 14), matTunic);
+  chest.scale.set(1.05, 1.0, 0.72);
+  chest.position.y = 1.15;
+  root.add(chest);
+
+  const shoulderL = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 12), matCloak);
+  shoulderL.position.set(-0.27, 1.33, 0);
+  const shoulderR = shoulderL.clone();
+  shoulderR.position.x = 0.27;
+  root.add(shoulderL, shoulderR);
+
+  const capePivot = new THREE.Group();
+  capePivot.position.set(0, 1.35, -0.14);
+  const capeGeo = new THREE.BoxGeometry(0.54, 0.92, 0.04);
+  capeGeo.translate(0, -0.46, -0.02);
+  const capeMesh = new THREE.Mesh(capeGeo, matCloak);
+  capeMesh.rotation.x = 0.14;
+  capePivot.add(capeMesh);
+  root.add(capePivot);
+
+  const headGroup = new THREE.Group();
+  headGroup.position.set(0, 1.52, 0.02);
+
+  const face = new THREE.Mesh(new THREE.SphereGeometry(0.145, 16, 16), matSkin);
+  face.scale.set(0.92, 1.08, 0.96);
+  headGroup.add(face);
+
+  const eyeMat = materials.getBasic('eyeDark', { color: 0x111827 });
+  const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 8), eyeMat);
+  eyeL.position.set(-0.048, 0.02, 0.13);
+  const eyeR = eyeL.clone();
+  eyeR.position.x = 0.048;
+  headGroup.add(eyeL, eyeR);
+
+  const hood = new THREE.Mesh(new THREE.SphereGeometry(0.165, 16, 14, 0, Math.PI * 2, 0, Math.PI * 0.68), matCloak);
+  hood.rotation.x = -0.25;
+  headGroup.add(hood);
+
+  const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.30, 0.025, 20), matHat);
+  hatBrim.position.y = 0.09;
+  hatBrim.rotation.x = -0.08;
+  headGroup.add(hatBrim);
+
+  const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.26, 16), matHat);
+  hatCone.position.set(0, 0.21, -0.02);
+  hatCone.rotation.x = -0.15;
+  headGroup.add(hatCone);
+
+  root.add(headGroup);
+
+  const makeLeg = (sideX) => {
+    const hipPivot = new THREE.Group();
+    hipPivot.position.set(sideX, 0.74, 0);
+
+    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.072, 0.38, 12), matTunic);
+    thigh.position.y = -0.19;
+    hipPivot.add(thigh);
+
+    const boot = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.068, 0.34, 12), matLeather);
+    boot.position.y = -0.53;
+    hipPivot.add(boot);
+
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.22), matLeather);
+    foot.position.set(0, -0.68, 0.04);
+    hipPivot.add(foot);
+
+    return hipPivot;
+  };
+
+  const legL = makeLeg(-0.11);
+  const legR = makeLeg(0.11);
+  root.add(legL, legR);
+
+  const makeArm = (sideX) => {
+    const shoulderPivot = new THREE.Group();
+    shoulderPivot.position.set(sideX, 1.31, 0);
+
+    const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.055, 0.30, 12), matTunic);
+    upperArm.position.y = -0.15;
+    shoulderPivot.add(upperArm);
+
+    const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.045, 0.26, 12), matSkin);
+    forearm.position.set(0, -0.39, 0.04);
+    forearm.rotation.x = -0.25;
+    shoulderPivot.add(forearm);
+
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.048, 10, 10), matSkin);
+    hand.position.set(0, -0.52, 0.08);
+    shoulderPivot.add(hand);
+
+    return shoulderPivot;
+  };
+
+  const armL = makeArm(-0.29);
+  const armR = makeArm(0.29);
+  armR.rotation.x = -0.48;
+  root.add(armL, armR);
+
+  const lanternGroup = new THREE.Group();
+  lanternGroup.position.set(0, -0.54, 0.14);
+
+  const lanternFrame = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.08, 0.09, 0.22, 6),
+    materials.getStandard('lanternFrame', { color: 0x22262c, metalness: 0.85, roughness: 0.28 })
+  );
+  lanternFrame.position.y = -0.12;
+  lanternGroup.add(lanternFrame);
+
+  const lanternCore = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.055, 0.06, 0.15, 6),
+    materials.getBasic('lanternCore', { color: 0xffc456 })
+  );
+  lanternCore.position.y = -0.12;
+  lanternGroup.add(lanternCore);
+
+  const lanternLight = new THREE.PointLight(0xff9f38, 2.3, 14);
+  lanternLight.position.set(0, -0.12, 0.05);
+  lanternGroup.add(lanternLight);
+
+  armR.add(lanternGroup);
+
+  const spellMistSphere = new THREE.Mesh(
+    new THREE.SphereGeometry(2.4, 20, 16),
+    new THREE.MeshBasicMaterial({ color: 0x60a5fa, transparent: true, opacity: 0.0, depthWrite: false })
+  );
+  spellMistSphere.position.y = 1.05;
+  root.add(spellMistSphere);
+
+  const charmRingOuter = new THREE.Mesh(
+    new THREE.RingGeometry(1.15, 1.38, 36),
+    new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.0, side: THREE.DoubleSide, depthWrite: false })
+  );
+  charmRingOuter.rotation.x = -Math.PI / 2;
+  charmRingOuter.position.y = 0.08;
+
+  const charmDome = new THREE.Mesh(
+    new THREE.SphereGeometry(2.8, 22, 16),
+    new THREE.MeshBasicMaterial({ color: 0xfb7185, transparent: true, opacity: 0.0, depthWrite: false })
+  );
+  charmDome.position.y = 1.05;
+  root.add(charmRingOuter, charmDome);
+
+  return {
+    root,
+    legL,
+    legR,
+    armL,
+    armR,
+    capePivot,
+    headGroup,
+    lanternCore,
+    lanternLight,
+    spellMistSphere,
+    charmRingOuter,
+    charmDome
+  };
+}
+
+function buildGuardCharacter(materials, options = {}) {
+  const isSmoking = Boolean(options.isSmoking);
+  const root = new THREE.Group();
+  const matTabard = materials.getStandard(isSmoking ? 'guardTabardSquare' : 'guardTabard', {
+    color: isSmoking ? 0x243b55 : 0x1b365d,
+    roughness: 0.62
+  });
+  const matArmor = materials.getStandard('guardArmor', { color: 0x8b98a6, metalness: 0.90, roughness: 0.20 });
+  const matSkin = materials.getStandard('guardSkin', { color: 0xc99678, roughness: 0.64 });
+  const matDark = materials.getStandard('guardDark', { color: 0x1f1916, roughness: 0.74 });
+
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.20, 0.68, 18), matTabard);
+  torso.scale.set(1.05, 1.0, 0.75);
+  torso.position.y = 1.06;
+  root.add(torso);
+
+  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.215, 0.215, 0.065, 18), matDark);
+  belt.position.y = 0.82;
+  root.add(belt);
+
+  const breastplate = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.22, 0.42, 18), matArmor);
+  breastplate.scale.set(1.06, 1.0, 0.78);
+  breastplate.position.y = 1.18;
+  root.add(breastplate);
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.14, 18, 18), matSkin);
+  head.position.y = 1.54;
+  root.add(head);
+
+  const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.162, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.58), matArmor);
+  helmet.position.y = 1.56;
+  root.add(helmet);
+
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.022, 22), matArmor);
+  rim.position.y = 1.54;
+  root.add(rim);
+
+  const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.065, 0.72, 14), matDark);
+  legL.position.set(-0.11, 0.36, 0);
+  const legR = legL.clone();
+  legR.position.x = 0.11;
+  root.add(legL, legR);
+
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 2.1, 12), matDark);
+  shaft.position.set(-0.30, 1.05, 0.12);
+  root.add(shaft);
+
+  const blade = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.28, 4), matArmor);
+  blade.position.set(-0.30, 2.15, 0.12);
+  root.add(blade);
+
+  let pipeArm = null;
+  let pipeEmber = null;
+  let pipeEmberLight = null;
+  let pipeEmberSprite = null;
+  let pipeBowlTip = null;
+  let smokeParticles = null;
+
+  if (isSmoking) {
+    // Bras droit articulé tenant une pipe en bruyère sculptée
+    pipeArm = new THREE.Group();
+    pipeArm.position.set(0.26, 1.32, 0.04);
+
+    const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.054, 0.28, 12), matTabard);
+    upperArm.position.set(0, -0.12, 0.06);
+    upperArm.rotation.x = -0.55;
+    pipeArm.add(upperArm);
+
+    const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.044, 0.26, 12), matSkin);
+    forearm.position.set(-0.07, -0.04, 0.22);
+    forearm.rotation.x = -1.35;
+    forearm.rotation.z = 0.35;
+    pipeArm.add(forearm);
+
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.046, 12, 12), matSkin);
+    hand.position.set(-0.13, 0.07, 0.31);
+    pipeArm.add(hand);
+
+    // Pipe en bois sombre + fourneau + braise rougeoyante
+    const pipeMat = materials.getStandard('briarPipe', { color: 0x3a1c0e, roughness: 0.42, metalness: 0.15 });
+    const pipeStem = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.015, 0.19, 10), pipeMat);
+    pipeStem.position.set(-0.17, 0.14, 0.24);
+    pipeStem.rotation.x = Math.PI / 2 - 0.32;
+    pipeStem.rotation.z = 0.36;
+    pipeArm.add(pipeStem);
+
+    const pipeBowl = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.025, 0.062, 14), pipeMat);
+    pipeBowl.position.set(-0.14, 0.11, 0.32);
+    pipeArm.add(pipeBowl);
+
+    const emberMat = new THREE.MeshBasicMaterial({ color: 0xff5a1f });
+    pipeEmber = new THREE.Mesh(new THREE.SphereGeometry(0.024, 12, 12), emberMat);
+    pipeEmber.position.set(-0.14, 0.142, 0.32);
+    pipeArm.add(pipeEmber);
+
+    pipeEmberSprite = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: materials.getGlowSpriteTexture('rgba(255, 190, 90, 1)', 'rgba(255, 70, 15, 0.55)'),
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    pipeEmberSprite.scale.set(0.28, 0.28, 1);
+    pipeEmberSprite.position.set(-0.14, 0.145, 0.32);
+    pipeArm.add(pipeEmberSprite);
+
+    pipeEmberLight = new THREE.PointLight(0xff6b24, 0.75, 4.2);
+    pipeEmberLight.position.set(-0.14, 0.17, 0.35);
+    pipeArm.add(pipeEmberLight);
+
+    pipeBowlTip = new THREE.Object3D();
+    pipeBowlTip.position.set(-0.14, 0.155, 0.32);
+    pipeArm.add(pipeBowlTip);
+
+    root.add(pipeArm);
+
+    // Lanterne de ceinture discrète à la hanche
+    const beltLantern = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.055, 0.065, 0.16, 8),
+      materials.getBasic('beltLanternGlow', { color: 0xffb347 })
+    );
+    beltLantern.position.set(0.24, 0.78, 0.08);
+    root.add(beltLantern);
+
+    const beltLight = new THREE.PointLight(0xff9d3b, 1.15, 7.5);
+    beltLight.position.set(0.28, 0.85, 0.15);
+    root.add(beltLight);
+
+    // Panache volumétrique de fumée de pipe (48 volutes animées dans l'espace monde)
+    const smokeTex = materials.getSmokeTexture();
+    smokeParticles = [];
+    for (let i = 0; i < 48; i++) {
+      const spMat = new THREE.SpriteMaterial({
+        map: smokeTex,
+        transparent: true,
+        opacity: 0.0,
+        depthWrite: false
+      });
+      const sp = new THREE.Sprite(spMat);
+      sp.scale.setScalar(0.14);
+      smokeParticles.push({
+        sprite: sp,
+        age: (i / 48) * 3.4,
+        maxAge: 2.8 + (i % 7) * 0.22,
+        vx: 0,
+        vy: 0.32,
+        vz: 0,
+        rotSpeed: ((i % 2 === 0 ? 1 : -1) * (0.4 + (i % 5) * 0.15))
+      });
+    }
+  } else {
+    const torchStick = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.02, 0.45, 10), matDark);
+    torchStick.position.set(0.30, 1.25, 0.25);
+    torchStick.rotation.x = 0.5;
+    root.add(torchStick);
+
+    const flame = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 12), materials.getBasic('torchFlame', { color: 0xff7b29 }));
+    flame.position.set(0.30, 1.46, 0.36);
+    root.add(flame);
+
+    const torchHalo = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: materials.getGlowSpriteTexture('rgba(255, 225, 150, 1)', 'rgba(255, 120, 30, 0.45)'),
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    torchHalo.scale.set(0.95, 0.95, 1);
+    torchHalo.position.set(0.30, 1.48, 0.36);
+    root.add(torchHalo);
+
+    const torchLight = new THREE.PointLight(0xff7b29, 2.3, 14);
+    torchLight.position.set(0.30, 1.52, 0.42);
+    root.add(torchLight);
+  }
+
+  const visionRadius = isSmoking ? 5.6 : 6.8;
+  const visionHalfAngle = Math.PI / 5;
+  const coneGeo = new THREE.CircleGeometry(visionRadius, 32, Math.PI / 2 - visionHalfAngle, visionHalfAngle * 2);
+  coneGeo.rotateX(-Math.PI / 2);
+  const visionCone = new THREE.Mesh(
+    coneGeo,
+    new THREE.MeshBasicMaterial({ color: 0xff6b35, transparent: true, opacity: 0.24, side: THREE.DoubleSide })
+  );
+  visionCone.position.y = 0.06;
+  root.add(visionCone);
+
+  const charmHalo = new THREE.Mesh(
+    new THREE.TorusGeometry(0.24, 0.035, 14, 32),
+    new THREE.MeshBasicMaterial({ color: 0xfda4af, transparent: true, opacity: 0.0 })
+  );
+  charmHalo.rotation.x = Math.PI / 2;
+  charmHalo.position.y = 1.95;
+  root.add(charmHalo);
+
+  return {
+    root,
+    legL,
+    legR,
+    visionCone,
+    charmHalo,
+    visionRadius,
+    visionHalfAngle,
+    isSmoking,
+    pipeArm,
+    pipeEmber,
+    pipeEmberLight,
+    pipeEmberSprite,
+    pipeBowlTip,
+    smokeParticles,
+    patrolDir: 1,
+    patrolPhase: 0,
+    pauseTimer: 0
+  };
+}
+// === MODULE: src/world/WorldBuilder.js ===
+
+class WorldBuilder {
+  constructor(scene, materials) {
+    this.scene = scene;
+    this.materials = materials;
+
+    this.obstacles = [];
+    this.buildingColliders = [];
+    this.walkableZones = [];
+    this.doors = [];
+    this.houseInteriors = [];
+    this.mapStalls = [];
+    this.pierPosts = [];
+    this.merlons = [];
+
+    this.secretRug = { mesh: null, worldX: 0, worldZ: 0, lifted: false };
+    this.secretKey = { mesh: null, worldX: 0, worldZ: 0, collected: false };
+    this.secretChest = {
+      group: null,
+      lidPivot: null,
+      scrollMesh: null,
+      ringGroup: null,
+      worldX: 0,
+      worldZ: 0,
+      opened: false,
+      looted: false,
+      lockedMsgCooldown: 0
+    };
+
+    this.aleProp = {
+      group: null,
+      worldX: -11.2,
+      worldZ: -13.5,
+      collected: false
+    };
+
+    this.towerDoor = {
+      pivot: null,
+      colliderIndex: -1,
+      worldX: 4.0,
+      worldZ: -20.0,
+      angle: 0,
+      isOpen: false,
+      lockedMsgCooldown: 0
+    };
+
+    this.towerPurse = {
+      group: null,
+      worldX: 4.0,
+      worldZ: -22.5,
+      collected: false
+    };
+  }
+
+  buildAll() {
+    this.setupLighting();
+
+    const matQuay = this.materials.getCobble(9, 3);
+    const matBackSquare = this.materials.getCobble(10, 5);
+
+    this.addQuay(0, -5, 36, 9, matQuay, 0.25, 0.0);
+    this.addQuay(0, -17.0, 36, 17, matBackSquare, 0.25, 0.0);
+
+    [-12, -5.5, 1, 7.5, 14].forEach((hx, idx) => this.addHouse(hx, -7.8, idx));
+
+    this.addPier(-9, -0.5, 7.5, true);
+    this.addPier(4, -0.5, 9.5, true);
+    this.buildInstancedPierPosts();
+
+    this.addStoneBridge(-19.2, -14.5, 0);
+    this.addStoneBridge(19.2, -14.5, 0);
+    this.addQuay(-23.5, -14.5, 5.2, 8.0, matQuay, 0.25, 0.25);
+    this.addQuay(23.5, -14.5, 5.2, 8.0, matQuay, 0.25, 0.25);
+
+    this.addOpenStall(-11.2, -14.2, 0.12, 0x7c2d12, 0);
+    this.addOpenStall(-5.8, -18.5, 0.35, 0x1e3a5f, 1);
+    this.addOpenStall(9.8, -14.8, -0.25, 0x713f12, 2);
+    this.addOpenStall(13.2, -20.2, -0.1, 0x3f4e2c, 3);
+
+    this.addCart(-8.2, -13.0, 0.65);
+    this.addCart(5.4, -14.0, -0.55);
+    this.addCart(-13.8, -20.0, 1.15);
+
+    this.addBastionTower(0.8, -22.2);
+    this.buildInstancedMerlons();
+
+    this.addCrateStack(-5.5, -3.2, 2);
+    this.addCrateStack(-1.2, -2.8, 2);
+    this.addCrateStack(2.2, -3.5, 3);
+    this.addCrateStack(8.2, -3.0, 2);
+    this.addCrateStack(-14.8, -12.6, 2);
+    this.addCrateStack(7.2, -18.8, 2);
+
+    this.buildInstancedPuddles();
+
+    const targetBeacon = this.buildTargetBeacon();
+    const ship = this.buildShip();
+    const rain = this.buildRainSystem(750);
+
+    return { targetBeacon, ship, rain };
+  }
+
+  setupLighting() {
+    this.scene.add(new THREE.HemisphereLight(0x90b8e8, 0x2a2118, 1.05));
+
+    const moonLight = new THREE.DirectionalLight(0xd4e6ff, 1.55);
+    moonLight.position.set(-22, 42, -26);
+    moonLight.castShadow = true;
+    moonLight.shadow.mapSize.width = 2048;
+    moonLight.shadow.mapSize.height = 2048;
+    moonLight.shadow.camera.near = 5;
+    moonLight.shadow.camera.far = 110;
+    moonLight.shadow.camera.left = -30;
+    moonLight.shadow.camera.right = 30;
+    moonLight.shadow.camera.top = 30;
+    moonLight.shadow.camera.bottom = -30;
+    moonLight.shadow.bias = -0.0005;
+    this.scene.add(moonLight);
+
+    // Dôme céleste étoilé + Lune atmosphérique Ultra HD
+    const skyCanvas = document.createElement('canvas');
+    skyCanvas.width = 1024;
+    skyCanvas.height = 512;
+    const sctx = skyCanvas.getContext('2d');
+    const sgrad = sctx.createLinearGradient(0, 0, 0, 512);
+    sgrad.addColorStop(0.0, '#040811');
+    sgrad.addColorStop(0.55, '#0b1526');
+    sgrad.addColorStop(0.85, '#132238');
+    sgrad.addColorStop(1.0, '#0b121c');
+    sctx.fillStyle = sgrad;
+    sctx.fillRect(0, 0, 1024, 512);
+
+    for (let i = 0; i < 420; i++) {
+      const sx = hash2D(i, 3.1) * 1024;
+      const sy = hash2D(i, 9.7) * 340;
+      const sr = 0.6 + (i % 3) * 0.55;
+      const alpha = 0.35 + hash2D(i, 5.4) * 0.65;
+      sctx.fillStyle = `rgba(225, 240, 255, ${alpha.toFixed(2)})`;
+      sctx.beginPath();
+      sctx.arc(sx, sy, sr, 0, Math.PI * 2);
+      sctx.fill();
+    }
+
+    const skyTex = new THREE.CanvasTexture(skyCanvas);
+    skyTex.colorSpace = THREE.SRGBColorSpace;
+    const skyDome = new THREE.Mesh(
+      new THREE.SphereGeometry(155, 32, 24),
+      new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, depthWrite: false, fog: false })
+    );
+    this.scene.add(skyDome);
+
+    const moonMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(3.4, 24, 24),
+      new THREE.MeshBasicMaterial({ color: 0xe6f2ff, fog: false })
+    );
+    moonMesh.position.set(-48, 68, -62);
+    this.scene.add(moonMesh);
+
+    const moonHalo = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: this.materials.getGlowSpriteTexture('rgba(225, 242, 255, 0.9)', 'rgba(130, 180, 255, 0.35)'),
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        fog: false
+      })
+    );
+    moonHalo.scale.set(28, 28, 1);
+    moonHalo.position.copy(moonMesh.position);
+    this.scene.add(moonHalo);
+  }
+
+  addQuay(x, z, w, d, mat, marginX = 0.25, marginZ = 0.0) {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, 2.4, d), mat);
+    mesh.position.set(x, 0.6, z);
+    this.scene.add(mesh);
+    this.walkableZones.push({
+      minX: x - w / 2 + marginX,
+      maxX: x + w / 2 - marginX,
+      minZ: z - d / 2 + marginZ,
+      maxZ: z + d / 2 - marginZ,
+      y: 1.8,
+      isWood: false
+    });
+  }
+
+  addBoxCollider(minX, maxX, minZ, maxZ, minY = 1.8, maxY = 8.0) {
+    this.buildingColliders.push({ minX, maxX, minZ, maxZ, minY, maxY });
+  }
+
+  addHouse(x, z, houseIndex = 0) {
+    const matQuay = this.materials.getCobble(4, 2);
+    const matTimber = this.materials.getTimber();
+    const matPlank = this.materials.getPlank(2, 4);
+    const matCrate = this.materials.getCrate();
+    const matWoodDark = this.materials.getStandard('woodDark', { color: 0x3b2615, roughness: 0.78 });
+    const matRoof = this.materials.getRoofSlate(4, 4);
+    const matWindow = this.materials.getBasic('winGlow', { color: 0xffb84d });
+
+    const g = new THREE.Group();
+    const w = 4.8;
+    const d = 4.6;
+    const h1 = 2.45;
+    const wallT = 0.26;
+    const doorW = 1.16;
+    const doorH = 1.95;
+
+    const floorMesh = new THREE.Mesh(new THREE.BoxGeometry(w - 0.2, 0.08, d - 0.2), matPlank);
+    floorMesh.position.y = 0.04;
+    g.add(floorMesh);
+
+    const ceilingMesh = new THREE.Mesh(new THREE.BoxGeometry(w - 0.1, 0.14, d - 0.1), matWoodDark);
+    ceilingMesh.position.y = h1 - 0.07;
+    g.add(ceilingMesh);
+
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(w, h1, wallT), matQuay);
+    backWall.position.set(0, h1 / 2, -d / 2 + wallT / 2);
+    g.add(backWall);
+
+    const leftWall = new THREE.Mesh(new THREE.BoxGeometry(wallT, h1, d), matQuay);
+    leftWall.position.set(-w / 2 + wallT / 2, h1 / 2, 0);
+    const rightWall = leftWall.clone();
+    rightWall.position.x = w / 2 - wallT / 2;
+    g.add(leftWall, rightWall);
+
+    const sideFrontW = (w - doorW) / 2;
+    const frontZ = d / 2 - wallT / 2;
+
+    const frontLeftWall = new THREE.Mesh(new THREE.BoxGeometry(sideFrontW, h1, wallT), matQuay);
+    frontLeftWall.position.set(-doorW / 2 - sideFrontW / 2, h1 / 2, frontZ);
+    const frontRightWall = frontLeftWall.clone();
+    frontRightWall.position.x = doorW / 2 + sideFrontW / 2;
+    g.add(frontLeftWall, frontRightWall);
+
+    const lintelH = h1 - doorH;
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(doorW, lintelH, wallT), matQuay);
+    lintel.position.set(0, doorH + lintelH / 2, frontZ);
+    g.add(lintel);
+
+    const frameL = new THREE.Mesh(new THREE.BoxGeometry(0.08, doorH, wallT + 0.06), matWoodDark);
+    frameL.position.set(-doorW / 2 + 0.04, doorH / 2, frontZ);
+    const frameR = frameL.clone();
+    frameR.position.x = doorW / 2 - 0.04;
+    const frameTop = new THREE.Mesh(new THREE.BoxGeometry(doorW, 0.08, wallT + 0.06), matWoodDark);
+    frameTop.position.set(0, doorH - 0.04, frontZ);
+    g.add(frameL, frameR, frameTop);
+
+    const doorPivot = new THREE.Group();
+    doorPivot.position.set(-doorW / 2 + 0.08, 0.05, frontZ);
+
+    const leafW = doorW - 0.16;
+    const leafH = doorH - 0.08;
+    const doorLeaf = new THREE.Mesh(new THREE.BoxGeometry(leafW, leafH, 0.08), matPlank);
+    doorLeaf.position.set(leafW / 2, leafH / 2, 0);
+    doorPivot.add(doorLeaf);
+
+    const handleMat = this.materials.getStandard('goldHandle', { color: 0xc99b49, metalness: 0.85, roughness: 0.25 });
+    const handle = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, 0.14), handleMat);
+    handle.position.set(leafW - 0.12, leafH * 0.48, 0);
+    doorPivot.add(handle);
+
+    g.add(doorPivot);
+    this.doors.push({
+      pivot: doorPivot,
+      worldX: x,
+      worldZ: z + frontZ,
+      angle: 0,
+      isOpen: false
+    });
+
+    const rugColors = [0x6e2424, 0x22485e, 0x4f3a1e, 0x2a4d36, 0x57284a];
+    const rug = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.2, 1.8),
+      this.materials.getStandard(`rug_${houseIndex}`, { color: rugColors[houseIndex % rugColors.length], roughness: 0.95 })
+    );
+    rug.rotation.x = -Math.PI / 2;
+    rug.position.set(0, 0.085, -0.2);
+    g.add(rug);
+
+    const sideSign = houseIndex % 2 === 0 ? -1 : 1;
+    const tableTop = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.08, 0.75), matWoodDark);
+    tableTop.position.set(sideSign * 1.35, 0.78, -1.25);
+    g.add(tableTop);
+
+    [[-0.45, -0.3], [0.45, -0.3], [-0.45, 0.3], [0.45, 0.3]].forEach(([lx, lz]) => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.75, 0.08), matWoodDark);
+      leg.position.set(sideSign * 1.35 + lx, 0.375, -1.25 + lz);
+      g.add(leg);
+    });
+
+    const candle = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.04, 0.05, 0.16, 10),
+      this.materials.getBasic('candleFlame', { color: 0xffd27d })
+    );
+    candle.position.set(sideSign * 1.35, 0.9, -1.25);
+    g.add(candle);
+
+    const innerLight = new THREE.PointLight(0xffa43b, 1.15, 6.2);
+    innerLight.position.set(0, 1.95, -0.3);
+    g.add(innerLight);
+
+    if (houseIndex === 1) {
+      rug.position.y = 0.095;
+      this.secretRug.mesh = rug;
+      this.secretRug.worldX = x;
+      this.secretRug.worldZ = z - 0.2;
+
+      const keyGroup = new THREE.Group();
+      const keyMat = this.materials.getStandard('goldKey', {
+        color: 0xfacc15,
+        metalness: 0.85,
+        roughness: 0.25,
+        emissive: 0x78350f,
+        emissiveIntensity: 0.4
+      });
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.018, 10, 16), keyMat);
+      ring.rotation.x = Math.PI / 2;
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.18, 8), keyMat);
+      stem.rotation.z = Math.PI / 2;
+      stem.position.x = 0.12;
+      const bit = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.02, 0.04), keyMat);
+      bit.position.set(0.18, 0, 0.025);
+      keyGroup.add(ring, stem, bit);
+      keyGroup.position.set(0.15, 0.09, -0.15);
+      g.add(keyGroup);
+
+      this.secretKey.mesh = keyGroup;
+      this.secretKey.worldX = x + 0.15;
+      this.secretKey.worldZ = z - 0.15;
+    }
+
+    if (houseIndex === 3) {
+      const chestGroup = new THREE.Group();
+      const chestBase = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.42, 0.6), matWoodDark);
+      chestBase.position.y = 0.21;
+      chestGroup.add(chestBase);
+
+      const bandMat = this.materials.getStandard('chestBand', { color: 0xc99b49, metalness: 0.88, roughness: 0.25 });
+      [-0.36, 0.36].forEach((bx) => {
+        const band = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.44, 0.62), bandMat);
+        band.position.set(bx, 0.22, 0);
+        chestGroup.add(band);
+      });
+      const lockPlate = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 0.04), bandMat);
+      lockPlate.position.set(0, 0.36, 0.31);
+      chestGroup.add(lockPlate);
+
+      const lidPivot = new THREE.Group();
+      lidPivot.position.set(0, 0.42, -0.3);
+      const lidMesh = new THREE.Mesh(new THREE.BoxGeometry(0.97, 0.16, 0.62), matCrate);
+      lidMesh.position.set(0, 0.08, 0.3);
+      lidPivot.add(lidMesh);
+      chestGroup.add(lidPivot);
+
+      const scrollMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.055, 0.055, 0.46, 12),
+        this.materials.getStandard('parchment', { color: 0xf3e5ab, roughness: 0.7 })
+      );
+      scrollMesh.rotation.z = Math.PI / 2;
+      scrollMesh.rotation.y = 0.25;
+      scrollMesh.position.set(-0.14, 0.43, 0.02);
+      chestGroup.add(scrollMesh);
+
+      const ringGroup = new THREE.Group();
+      const goldBand = new THREE.Mesh(
+        new THREE.TorusGeometry(0.065, 0.018, 12, 20),
+        this.materials.getStandard('rubyGold', { color: 0xffd700, metalness: 0.92, roughness: 0.16 })
+      );
+      const rubyGem = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.048, 0),
+        this.materials.getStandard('rubyGem', { color: 0xe11d48, emissive: 0x9f1239, emissiveIntensity: 0.7, roughness: 0.1 })
+      );
+      rubyGem.position.y = 0.075;
+      ringGroup.add(goldBand, rubyGem);
+      ringGroup.position.set(0.22, 0.46, 0.04);
+      chestGroup.add(ringGroup);
+
+      chestGroup.position.set(-sideSign * 1.35, 0.08, -1.35);
+      chestGroup.rotation.y = 0.35;
+      g.add(chestGroup);
+
+      this.secretChest.group = chestGroup;
+      this.secretChest.lidPivot = lidPivot;
+      this.secretChest.scrollMesh = scrollMesh;
+      this.secretChest.ringGroup = ringGroup;
+      this.secretChest.worldX = x - sideSign * 1.35;
+      this.secretChest.worldZ = z - 1.35;
+    } else {
+      const propMesh = new THREE.Mesh(
+        houseIndex % 2 === 0 ? new THREE.CylinderGeometry(0.32, 0.35, 0.85, 12) : new THREE.BoxGeometry(0.85, 0.6, 0.55),
+        matCrate
+      );
+      propMesh.position.set(-sideSign * 1.55, 0.45, -1.45);
+      g.add(propMesh);
+    }
+
+    const b2 = new THREE.Mesh(new THREE.BoxGeometry(5.2, 3.5, 5.0), matTimber);
+    b2.position.y = h1 + 1.75;
+    g.add(b2);
+
+    [-1.3, 1.3].forEach((wx) => {
+      const win = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.0, 5.08), matWindow);
+      win.position.set(wx, h1 + 1.6, 0);
+      g.add(win);
+    });
+
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(4.0, 2.4, 4), matRoof);
+    roof.rotation.y = Math.PI / 4;
+    roof.position.y = h1 + 4.65;
+    g.add(roof);
+
+    g.position.set(x, 1.8, z);
+    this.scene.add(g);
+
+    this.walkableZones.push({
+      minX: x - (w / 2 - wallT - 0.12),
+      maxX: x + (w / 2 - wallT - 0.12),
+      minZ: z - (d / 2 - wallT - 0.12),
+      maxZ: z + d / 2 + 0.35,
+      y: 1.88,
+      isWood: true,
+      isInterior: true
+    });
+
+    this.houseInteriors.push({
+      minX: x - w / 2,
+      maxX: x + w / 2,
+      minZ: z - d / 2,
+      maxZ: z + d / 2,
+      ceilingY: 1.8 + h1 - 0.14
+    });
+
+    const pad = 0.04;
+    this.buildingColliders.push(
+      { minX: x - w / 2 - pad, maxX: x + w / 2 + pad, minZ: z - d / 2 - pad, maxZ: z - d / 2 + wallT + pad, minY: 1.8, maxY: 1.8 + h1 + 3.5 },
+      { minX: x - w / 2 - pad, maxX: x - w / 2 + wallT + pad, minZ: z - d / 2 - pad, maxZ: z + d / 2 + pad, minY: 1.8, maxY: 1.8 + h1 + 3.5 },
+      { minX: x + w / 2 - wallT - pad, maxX: x + w / 2 + pad, minZ: z - d / 2 - pad, maxZ: z + d / 2 + pad, minY: 1.8, maxY: 1.8 + h1 + 3.5 },
+      { minX: x - w / 2 - pad, maxX: x - doorW / 2 + 0.06, minZ: z + d / 2 - wallT - pad, maxZ: z + d / 2 + pad, minY: 1.8, maxY: 1.8 + h1 + 3.5 },
+      { minX: x + doorW / 2 - 0.06, maxX: x + w / 2 + pad, minZ: z + d / 2 - wallT - pad, maxZ: z + d / 2 + pad, minY: 1.8, maxY: 1.8 + h1 + 3.5 }
+    );
+  }
+
+  addOpenStall(x, z, rotY = 0, awningColor = 0x7c2d12, stallIndex = -1) {
+    const matTimber = this.materials.getTimber();
+    const matPlank = this.materials.getPlank(2, 4);
+    const matCrate = this.materials.getCrate();
+    const matWoodDark = this.materials.getStandard('woodDark', { color: 0x3b2615, roughness: 0.78 });
+    const matRoof = this.materials.getRoofSlate(2, 2);
+    const matSack = this.materials.getStandard('sackMat', { color: 0xb59b72, roughness: 0.92 });
+
+    const g = new THREE.Group();
+    const w = 3.2;
+    const d = 2.0;
+    const h = 2.55;
+
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(w, 0.1, d), matPlank);
+    floor.position.y = 0.05;
+    g.add(floor);
+
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.18), matTimber);
+    backWall.position.set(0, h / 2, -d / 2 + 0.09);
+    g.add(backWall);
+
+    [-w / 2 + 0.09, w / 2 - 0.09].forEach((sx) => {
+      const sideHalf = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.0, d), matWoodDark);
+      sideHalf.position.set(sx, 0.5, 0);
+      const frontPost = new THREE.Mesh(new THREE.BoxGeometry(0.14, h + 0.35, 0.14), matWoodDark);
+      frontPost.position.set(sx, (h + 0.35) / 2, d / 2 - 0.09);
+      g.add(sideHalf, frontPost);
+    });
+
+    const counter = new THREE.Mesh(new THREE.BoxGeometry(w - 0.32, 0.88, 0.55), matPlank);
+    counter.position.set(0, 0.44, d / 2 - 0.32);
+    g.add(counter);
+
+    const sack1 = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), matSack);
+    sack1.scale.set(1.1, 0.85, 0.9);
+    sack1.position.set(-0.75, 1.02, d / 2 - 0.32);
+    const sack2 = sack1.clone();
+    sack2.position.set(-0.32, 1.0, d / 2 - 0.28);
+    g.add(sack1, sack2);
+
+    const miniCrate = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.34, 0.42), matCrate);
+    miniCrate.position.set(0.45, 1.05, d / 2 - 0.32);
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.28, 0.72, 14), matWoodDark);
+    barrel.position.set(1.05, 0.42, -0.25);
+    g.add(miniCrate, barrel);
+
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(w + 0.3, 0.12, d + 0.45), matRoof);
+    roof.position.set(0, h + 0.2, 0.05);
+    roof.rotation.x = 0.16;
+    g.add(roof);
+
+    const awning = new THREE.Mesh(
+      new THREE.BoxGeometry(w + 0.2, 0.06, 1.15),
+      this.materials.getStandard(`awning_${awningColor}`, { color: awningColor, roughness: 0.88 })
+    );
+    awning.position.set(0, h - 0.12, d / 2 + 0.42);
+    awning.rotation.x = 0.32;
+    g.add(awning);
+
+    const lanternBulb = new THREE.Mesh(
+      new THREE.SphereGeometry(0.08, 10, 10),
+      this.materials.getBasic('stallBulb', { color: 0xffc857 })
+    );
+    lanternBulb.position.set(-w / 2 + 0.22, h - 0.22, d / 2 + 0.1);
+    g.add(lanternBulb);
+
+    const stallLight = new THREE.PointLight(0xffa43b, 1.1, 7.5);
+    stallLight.position.set(0, h - 0.25, d / 2 + 0.35);
+    g.add(stallLight);
+
+    if (stallIndex === 0) {
+      // Tonneau de cervoise fraîche & grande chope moussante sur le comptoir de l'étal ouest
+      const keg = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.24, 0.24, 0.52, 14),
+        this.materials.getStandard('aleKeg', { color: 0x5c3317, roughness: 0.65 })
+      );
+      keg.rotation.z = Math.PI / 2;
+      keg.position.set(0.95, 1.12, d / 2 - 0.32);
+      g.add(keg);
+
+      const aleGroup = new THREE.Group();
+      const mugBody = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.11, 0.095, 0.24, 14),
+        this.materials.getStandard('aleMug', { color: 0xb45309, roughness: 0.45, metalness: 0.25 })
+      );
+      mugBody.position.y = 0.12;
+      const foam = new THREE.Mesh(
+        new THREE.SphereGeometry(0.115, 12, 10),
+        this.materials.getStandard('aleFoam', {
+          color: 0xfef3c7,
+          emissive: 0xf59e0b,
+          emissiveIntensity: 0.35,
+          roughness: 0.4
+        })
+      );
+      foam.scale.set(1, 0.55, 1);
+      foam.position.y = 0.24;
+      const handle = new THREE.Mesh(
+        new THREE.TorusGeometry(0.065, 0.016, 8, 14, Math.PI),
+        this.materials.getStandard('aleMug', { color: 0xb45309 })
+      );
+      handle.rotation.z = -Math.PI / 2;
+      handle.position.set(0.105, 0.12, 0);
+      aleGroup.add(mugBody, foam, handle);
+      aleGroup.position.set(0.15, 0.88, d / 2 - 0.28);
+      g.add(aleGroup);
+
+      this.aleProp.group = aleGroup;
+      this.aleProp.worldX = x + 0.15;
+      this.aleProp.worldZ = z + (d / 2 - 0.28);
+    }
+
+    g.position.set(x, 1.8, z);
+    g.rotation.y = rotY;
+    this.scene.add(g);
+
+    const isRotated90 = Math.abs(Math.sin(rotY)) > 0.7;
+    const halfX = (isRotated90 ? d : w) * 0.5;
+    const halfZ = (isRotated90 ? w : d) * 0.5;
+    this.addBoxCollider(x - halfX, x + halfX, z - halfZ, z + halfZ, 1.8, 1.8 + h + 0.5);
+    this.mapStalls.push({ x, z, w: halfX * 2, d: halfZ * 2 });
+  }
+
+  addCart(x, z, rotY = 0) {
+    const matPlank = this.materials.getPlank(2, 4);
+    const matCrate = this.materials.getCrate();
+    const matWoodDark = this.materials.getStandard('woodDark', { color: 0x3b2615, roughness: 0.78 });
+    const wheelMat = this.materials.getStandard('wheelWood', { color: 0x2c1b0e, roughness: 0.75 });
+    const rimMat = this.materials.getStandard('wheelRim', { color: 0x52525b, metalness: 0.8, roughness: 0.35 });
+
+    const g = new THREE.Group();
+    const bed = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.12, 2.1), matPlank);
+    bed.position.y = 0.68;
+    bed.rotation.x = 0.08;
+    g.add(bed);
+
+    [-0.62, 0.62].forEach((rx) => {
+      const sideRail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.42, 2.1), matWoodDark);
+      sideRail.position.set(rx, 0.92, 0);
+      sideRail.rotation.x = 0.08;
+      g.add(sideRail);
+    });
+    const backRail = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.42, 0.08), matWoodDark);
+    backRail.position.set(0, 0.84, -1.02);
+    g.add(backRail);
+
+    [-0.76, 0.76].forEach((wx) => {
+      const wheelGroup = new THREE.Group();
+      const tire = new THREE.Mesh(new THREE.TorusGeometry(0.54, 0.055, 10, 22), rimMat);
+      tire.rotation.y = Math.PI / 2;
+      wheelGroup.add(tire);
+
+      for (let s = 0; s < 4; s++) {
+        const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.04, 8), wheelMat);
+        spoke.rotation.x = (s * Math.PI) / 4;
+        wheelGroup.add(spoke);
+      }
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.18, 12), wheelMat);
+      hub.rotation.z = Math.PI / 2;
+      wheelGroup.add(hub);
+
+      wheelGroup.position.set(wx, 0.56, -0.1);
+      g.add(wheelGroup);
+    });
+
+    [-0.42, 0.42].forEach((bx) => {
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 1.45, 8), matWoodDark);
+      shaft.position.set(bx, 0.42, 1.55);
+      shaft.rotation.x = Math.PI / 2 + 0.28;
+      g.add(shaft);
+    });
+
+    const cargo1 = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.58, 0.72), matCrate);
+    cargo1.position.set(-0.2, 1.02, -0.35);
+    cargo1.rotation.y = 0.18;
+    const cargo2 = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.28, 0.68, 12), matWoodDark);
+    cargo2.position.set(0.32, 1.06, 0.28);
+    g.add(cargo1, cargo2);
+
+    g.position.set(x, 1.8, z);
+    g.rotation.y = rotY;
+    this.scene.add(g);
+
+    this.obstacles.push({ x, z, radius: 1.05, blocksSight: true });
+  }
+
+  addBastionTower(x, z) {
+    const matStoneWall = this.materials.getAshlarStone(3, 4);
+    const matWindow = this.materials.getBasic('winGlow', { color: 0xffb84d });
+    const matPlank = this.materials.getPlank(2, 4);
+    const matWoodDark = this.materials.getStandard('woodDark', { color: 0x3b2615, roughness: 0.78 });
+
+    const g = new THREE.Group();
+    const tw = 4.4;
+    const td = 4.4;
+    const th = 9.2;
+    const wallT = 0.34;
+    const doorW = 1.24;
+    const doorH = 2.05;
+    const tcX = 3.2; // centre X local de la tour (x + 3.2 = 4.0 en coordonnées monde)
+
+    // Sol et plafond intérieur du rez-de-chaussée de la tour
+    const towerFloor = new THREE.Mesh(new THREE.BoxGeometry(tw - 0.2, 0.08, td - 0.2), matPlank);
+    towerFloor.position.set(tcX, 0.04, 0);
+    const towerCeiling = new THREE.Mesh(new THREE.BoxGeometry(tw - 0.1, 0.16, td - 0.1), matWoodDark);
+    towerCeiling.position.set(tcX, 2.7, 0);
+    g.add(towerFloor, towerCeiling);
+
+    // Murs creux du rez-de-chaussée de la tour + corps supérieur
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(tw, th, wallT), matStoneWall);
+    backWall.position.set(tcX, th / 2, -td / 2 + wallT / 2);
+    const leftWall = new THREE.Mesh(new THREE.BoxGeometry(wallT, th, td), matStoneWall);
+    leftWall.position.set(tcX - tw / 2 + wallT / 2, th / 2, 0);
+    const rightWall = new THREE.Mesh(new THREE.BoxGeometry(wallT, th, td), matStoneWall);
+    rightWall.position.set(tcX + tw / 2 - wallT / 2, th / 2, 0);
+
+    const sideFrontW = (tw - doorW) / 2;
+    const frontZ = td / 2 - wallT / 2;
+    const frontLeft = new THREE.Mesh(new THREE.BoxGeometry(sideFrontW, th, wallT), matStoneWall);
+    frontLeft.position.set(tcX - doorW / 2 - sideFrontW / 2, th / 2, frontZ);
+    const frontRight = new THREE.Mesh(new THREE.BoxGeometry(sideFrontW, th, wallT), matStoneWall);
+    frontRight.position.set(tcX + doorW / 2 + sideFrontW / 2, th / 2, frontZ);
+
+    const upperFrontH = th - doorH;
+    const upperFront = new THREE.Mesh(new THREE.BoxGeometry(doorW, upperFrontH, wallT), matStoneWall);
+    upperFront.position.set(tcX, doorH + upperFrontH / 2, frontZ);
+
+    const crown = new THREE.Mesh(new THREE.BoxGeometry(tw + 0.5, 0.45, td + 0.5), matStoneWall);
+    crown.position.set(tcX, th + 0.2, 0);
+    g.add(backWall, leftWall, rightWall, frontLeft, frontRight, upperFront, crown);
+
+    // Porte massive en chêne cloutée de la tour (verrouillée par défaut)
+    const doorPivot = new THREE.Group();
+    doorPivot.position.set(tcX - doorW / 2 + 0.06, 0.05, frontZ);
+    const leafW = doorW - 0.12;
+    const leafH = doorH - 0.06;
+    const doorLeaf = new THREE.Mesh(new THREE.BoxGeometry(leafW, leafH, 0.12), matWoodDark);
+    doorLeaf.position.set(leafW / 2, leafH / 2, 0);
+    doorPivot.add(doorLeaf);
+
+    const ironMat = this.materials.getStandard('towerIron', { color: 0x334155, metalness: 0.88, roughness: 0.28 });
+    [-0.45, 0.45].forEach((by) => {
+      const strap = new THREE.Mesh(new THREE.BoxGeometry(leafW - 0.06, 0.08, 0.15), ironMat);
+      strap.position.set(leafW / 2, leafH * 0.5 + by, 0);
+      doorPivot.add(strap);
+    });
+    const keyhole = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.18, 0.16), ironMat);
+    keyhole.position.set(leafW - 0.16, leafH * 0.46, 0);
+    doorPivot.add(keyhole);
+    g.add(doorPivot);
+
+    // Mobilier intérieur de la tour : table de garde, lanterne et la Bourse de 20 écus d'or
+    const innerTable = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.08, 0.8), matWoodDark);
+    innerTable.position.set(tcX, 0.78, -0.85);
+    g.add(innerTable);
+    [[-0.5, -0.32], [0.5, -0.32], [-0.5, 0.32], [0.5, 0.32]].forEach(([lx, lz]) => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.76, 0.08), matWoodDark);
+      leg.position.set(tcX + lx, 0.38, -0.85 + lz);
+      g.add(leg);
+    });
+
+    const towerLamp = new THREE.PointLight(0xffb347, 1.35, 6.5);
+    towerLamp.position.set(tcX, 2.25, -0.2);
+    g.add(towerLamp);
+
+    // Bourse de 20 écus d'or posée sur la table de la tour
+    const purseGroup = new THREE.Group();
+    const purseMat = this.materials.getStandard('leatherPurse', { color: 0x6b3410, roughness: 0.72 });
+    const goldMat = this.materials.getStandard('ecuGold', {
+      color: 0xfacc15,
+      metalness: 0.92,
+      roughness: 0.18,
+      emissive: 0x854d0e,
+      emissiveIntensity: 0.45
+    });
+    const pouch = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 12), purseMat);
+    pouch.scale.set(1.1, 0.9, 1.0);
+    pouch.position.y = 0.12;
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 0.08, 12), purseMat);
+    neck.position.y = 0.24;
+    const tie = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.015, 8, 14), goldMat);
+    tie.rotation.x = Math.PI / 2;
+    tie.position.y = 0.22;
+    purseGroup.add(pouch, neck, tie);
+
+    // Pièces d'or (écus) éparses autour de la bourse
+    [[-0.18, 0.08], [0.17, 0.11], [0.12, -0.14], [-0.14, -0.11]].forEach(([cx, cz]) => {
+      const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.014, 14), goldMat);
+      coin.position.set(cx, 0.01, cz);
+      purseGroup.add(coin);
+    });
+
+    purseGroup.position.set(tcX, 0.82, -0.82);
+    g.add(purseGroup);
+
+    this.towerPurse.group = purseGroup;
+    this.towerPurse.worldX = x + tcX;
+    this.towerPurse.worldZ = z - 0.82;
+
+    for (let m = -2.0; m <= 2.0; m += 1.33) {
+      [-2.25, 2.25].forEach((mz) => {
+        this.merlons.push({ x: x + tcX + m, y: 1.8 + th + 0.72, z: z + mz, rotY: 0 });
+      });
+      [-2.25, 2.25].forEach((mx) => {
+        this.merlons.push({ x: x + tcX + mx, y: 1.8 + th + 0.72, z: z + m, rotY: Math.PI / 2 });
+      });
+    }
+
+    [3.8, 6.4].forEach((wy) => {
+      const slit = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.9, td + 0.08), matWindow);
+      slit.position.set(tcX, wy, 0);
+      g.add(slit);
+    });
+
+    const wallH = 5.4;
+    const wallD = 2.4;
+    const archW = 2.3;
+    const archH = 3.2;
+
+    const leftCurtain = new THREE.Mesh(new THREE.BoxGeometry(4.2, wallH, wallD), matStoneWall);
+    leftCurtain.position.set(-3.3, wallH / 2, 0);
+    const archTop = new THREE.Mesh(new THREE.BoxGeometry(archW + 0.2, wallH - archH, wallD), matStoneWall);
+    archTop.position.set(-0.05, archH + (wallH - archH) / 2, 0);
+    g.add(leftCurtain, archTop);
+
+    for (let cx = -5.1; cx <= 0.8; cx += 1.18) {
+      this.merlons.push({ x: x + cx, y: 1.8 + wallH + 0.27, z: z + wallD / 2 - 0.16, rotY: 0 });
+    }
+
+    const westTurret = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.9, 6.8, 16), matStoneWall);
+    westTurret.position.set(-6.4, 3.4, -0.3);
+    g.add(westTurret);
+
+    const torchFlame = new THREE.Mesh(
+      new THREE.SphereGeometry(0.11, 10, 10),
+      this.materials.getBasic('bastionFlame', { color: 0xff8c24 })
+    );
+    torchFlame.position.set(1.35, 2.75, wallD / 2 + 0.25);
+    g.add(torchFlame);
+
+    const bastionLight = new THREE.PointLight(0xff8c24, 2.1, 15);
+    bastionLight.position.set(1.35, 2.9, wallD / 2 + 0.45);
+    const bastionHalo = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: this.materials.getGlowSpriteTexture('rgba(255, 220, 140, 1)', 'rgba(255, 125, 30, 0.45)'),
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    bastionHalo.scale.set(1.4, 1.4, 1);
+    bastionHalo.position.set(1.35, 2.78, wallD / 2 + 0.25);
+    g.add(bastionLight, bastionHalo);
+
+    g.position.set(x, 1.8, z);
+    this.scene.add(g);
+
+    // Zone marchable intérieure de la tour
+    const wxCenter = x + tcX;
+    this.walkableZones.push({
+      minX: wxCenter - (tw / 2 - wallT - 0.12),
+      maxX: wxCenter + (tw / 2 - wallT - 0.12),
+      minZ: z - (td / 2 - wallT - 0.12),
+      maxZ: z + td / 2 + 0.35,
+      y: 1.88,
+      isWood: true,
+      isInterior: true
+    });
+
+    this.houseInteriors.push({
+      minX: wxCenter - tw / 2,
+      maxX: wxCenter + tw / 2,
+      minZ: z - td / 2,
+      maxZ: z + td / 2,
+      ceilingY: 1.8 + 2.55
+    });
+
+    // Colliders des 4 murs de la tour + bloqueur de porte tant qu'elle est verrouillée
+    const pad = 0.04;
+    this.addBoxCollider(wxCenter - tw / 2 - pad, wxCenter + tw / 2 + pad, z - td / 2 - pad, z - td / 2 + wallT + pad, 1.8, 1.8 + th + 1.0);
+    this.addBoxCollider(wxCenter - tw / 2 - pad, wxCenter - tw / 2 + wallT + pad, z - td / 2 - pad, z + td / 2 + pad, 1.8, 1.8 + th + 1.0);
+    this.addBoxCollider(wxCenter + tw / 2 - wallT - pad, wxCenter + tw / 2 + pad, z - td / 2 - pad, z + td / 2 + pad, 1.8, 1.8 + th + 1.0);
+    this.addBoxCollider(wxCenter - tw / 2 - pad, wxCenter - doorW / 2 + 0.06, z + td / 2 - wallT - pad, z + td / 2 + pad, 1.8, 1.8 + th + 1.0);
+    this.addBoxCollider(wxCenter + doorW / 2 - 0.06, wxCenter + tw / 2 + pad, z + td / 2 - wallT - pad, z + td / 2 + pad, 1.8, 1.8 + th + 1.0);
+
+    // Bloqueur dynamique de la porte de la tour (désactivé une fois déverrouillée)
+    const doorBlockIdx = this.buildingColliders.length;
+    this.addBoxCollider(wxCenter - doorW / 2, wxCenter + doorW / 2, z + td / 2 - wallT - pad, z + td / 2 + pad, 1.8, 1.8 + doorH);
+
+    this.towerDoor.pivot = doorPivot;
+    this.towerDoor.colliderIndex = doorBlockIdx;
+    this.towerDoor.worldX = wxCenter;
+    this.towerDoor.worldZ = z + frontZ;
+
+    // Courtine ouest et tourelle
+    this.addBoxCollider(x - 8.2, x - 1.2, z - 1.6, z + 1.6, 1.8, 1.8 + wallH + 1.5);
+  }
+
+  buildInstancedMerlons() {
+    if (this.merlons.length === 0) return;
+    const matStoneWall = this.materials.getAshlarStone(1, 1);
+    const geo = new THREE.BoxGeometry(0.65, 0.60, 0.34);
+    const inst = new THREE.InstancedMesh(geo, matStoneWall, this.merlons.length);
+    const dummy = new THREE.Object3D();
+
+    this.merlons.forEach((m, i) => {
+      dummy.position.set(m.x, m.y, m.z);
+      dummy.rotation.set(0, m.rotY, 0);
+      dummy.updateMatrix();
+      inst.setMatrixAt(i, dummy.matrix);
+    });
+    inst.instanceMatrix.needsUpdate = true;
+    this.scene.add(inst);
+  }
+
+  addStoneBridge(x, z, rotY = 0) {
+    const matStoneWall = this.materials.getAshlarStone(2, 2);
+    const g = new THREE.Group();
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.28, 2.6), matStoneWall);
+    deck.position.y = 0.22;
+    g.add(deck);
+
+    [-1.18, 1.18].forEach((pz) => {
+      const parapet = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.72, 0.22), matStoneWall);
+      parapet.position.set(0, 0.62, pz);
+      g.add(parapet);
+    });
+
+    g.position.set(x, 1.8, z);
+    g.rotation.y = rotY;
+    this.scene.add(g);
+
+    this.walkableZones.push({
+      minX: x - 2.1,
+      maxX: x + 2.1,
+      minZ: z - 1.05,
+      maxZ: z + 1.05,
+      y: 2.06,
+      isWood: false
+    });
+  }
+
+  addPier(x, z, len, withLantern) {
+    const matPlank = this.materials.getPlank(2, 5);
+    const matWoodDark = this.materials.getStandard('woodDark', { color: 0x3b2615, roughness: 0.78 });
+    const matWindow = this.materials.getBasic('winGlow', { color: 0xffb84d });
+
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.24, len), matPlank);
+    deck.position.set(x, 1.62, z + len / 2);
+    this.scene.add(deck);
+
+    for (let pz = 0.8; pz < len; pz += 2.4) {
+      [-1.2, 1.2].forEach((px) => {
+        this.pierPosts.push({ x: x + px, y: 0.3, z: z + pz });
+      });
+    }
+
+    if (withLantern) {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 3.2, 10), matWoodDark);
+      pole.position.set(x + 1.2, 3.1, z + len - 0.6);
+      const lBox = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.45, 0.35), matWindow);
+      lBox.position.set(x + 1.2, 4.5, z + len - 0.6);
+      const pLight = new THREE.PointLight(0xff9d2e, 1.9, 16);
+      pLight.position.set(x + 1.2, 4.4, z + len - 0.6);
+      const pHalo = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: this.materials.getGlowSpriteTexture('rgba(255, 225, 160, 1)', 'rgba(255, 145, 40, 0.42)'),
+          transparent: true,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        })
+      );
+      pHalo.scale.set(1.85, 1.85, 1);
+      pHalo.position.set(x + 1.2, 4.5, z + len - 0.6);
+      this.scene.add(pole, lBox, pLight, pHalo);
+    }
+
+    this.walkableZones.push({
+      minX: x - 1.35,
+      maxX: x + 1.35,
+      minZ: z - 0.6,
+      maxZ: z + len - 0.2,
+      y: 1.74,
+      isWood: true
+    });
+  }
+
+  buildInstancedPierPosts() {
+    if (this.pierPosts.length === 0) return;
+    const matWoodDark = this.materials.getStandard('woodDark', { color: 0x3b2615, roughness: 0.78 });
+    const geo = new THREE.CylinderGeometry(0.14, 0.16, 2.8, 10);
+    const inst = new THREE.InstancedMesh(geo, matWoodDark, this.pierPosts.length);
+    const dummy = new THREE.Object3D();
+
+    this.pierPosts.forEach((p, i) => {
+      dummy.position.set(p.x, p.y, p.z);
+      dummy.updateMatrix();
+      inst.setMatrixAt(i, dummy.matrix);
+    });
+    inst.instanceMatrix.needsUpdate = true;
+    this.scene.add(inst);
+  }
+
+  addCrateStack(x, z, count = 2) {
+    const matCrate = this.materials.getCrate();
+    const size = 1.25;
+    const geo = new THREE.BoxGeometry(size, size, size);
+    for (let i = 0; i < count; i++) {
+      const crate = new THREE.Mesh(geo, matCrate);
+      crate.position.set(x, 1.8 + size / 2 + i * size, z);
+      crate.rotation.y = (i % 2) * 0.12;
+      this.scene.add(crate);
+    }
+    this.obstacles.push({ x, z, radius: size * 0.72, blocksSight: count >= 2 });
+  }
+
+  buildInstancedPuddles() {
+    const puddles = [
+      { x: -8.5, z: -2.2, rx: 1.5, rz: 0.9, rot: 0.2 },
+      { x: -3.2, z: -3.8, rx: 1.8, rz: 1.1, rot: -0.3 },
+      { x: 0.8, z: -2.1, rx: 1.4, rz: 0.85, rot: 0.4 },
+      { x: 5.6, z: -3.2, rx: 1.7, rz: 1.0, rot: -0.15 },
+      { x: 11.2, z: -2.4, rx: 1.5, rz: 0.95, rot: 0.25 },
+      { x: -2.5, z: -15.5, rx: 2.1, rz: 1.2, rot: 0.15 },
+      { x: 3.4, z: -17.8, rx: 1.8, rz: 1.0, rot: -0.25 }
+    ];
+    const puddleMat = this.materials.getStandard('puddleMat', {
+      color: 0x16293d,
+      roughness: 0.05,
+      metalness: 0.90,
+      transparent: true,
+      opacity: 0.72
+    });
+    const geo = new THREE.CircleGeometry(1, 24);
+    geo.rotateX(-Math.PI / 2);
+
+    const inst = new THREE.InstancedMesh(geo, puddleMat, puddles.length);
+    const dummy = new THREE.Object3D();
+    puddles.forEach((p, i) => {
+      dummy.position.set(p.x, 1.805, p.z);
+      dummy.rotation.set(0, p.rot, 0);
+      dummy.scale.set(p.rx, 1, p.rz);
+      dummy.updateMatrix();
+      inst.setMatrixAt(i, dummy.matrix);
+    });
+    inst.instanceMatrix.needsUpdate = true;
+    this.scene.add(inst);
+  }
+
+  buildTargetBeacon() {
+    const beacon = new THREE.Mesh(
+      new THREE.RingGeometry(0.55, 0.85, 28),
+      new THREE.MeshBasicMaterial({ color: 0xf0c97d, side: THREE.DoubleSide })
+    );
+    beacon.rotation.x = -Math.PI / 2;
+    beacon.position.set(4, 1.78, 8.2);
+    this.scene.add(beacon);
+    return beacon;
+  }
+
+  buildShip() {
+    const matWoodDark = this.materials.getStandard('woodDark', { color: 0x3b2615, roughness: 0.78 });
+    const matPlank = this.materials.getPlank(2, 5);
+    const ship = new THREE.Group();
+
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.4, 8.2), matWoodDark);
+    hull.position.y = 0.6;
+    const shipDeck = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.2, 7.6), matPlank);
+    shipDeck.position.y = 1.32;
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 6.2, 10), matWoodDark);
+    mast.position.set(0, 4.0, 0.4);
+    const sail = new THREE.Mesh(
+      new THREE.BoxGeometry(0.12, 3.2, 3.6),
+      this.materials.getStandard('shipSail', { color: 0xc4b599, roughness: 0.9 })
+    );
+    sail.position.set(0, 4.3, 0.4);
+    ship.add(hull, shipDeck, mast, sail);
+
+    this.scene.add(ship);
+    return ship;
+  }
+
+  buildRainSystem(count = 750) {
+    const positions = new Float32Array(count * 6);
+    const speeds = new Float32Array(count);
+    for (let i = 0; i < count; i++) {
+      const rx = (Math.random() - 0.5) * 34;
+      const ry = Math.random() * 16;
+      const rz = (Math.random() - 0.5) * 34;
+      speeds[i] = 13 + Math.random() * 5;
+      const idx = i * 6;
+      positions[idx] = rx;
+      positions[idx + 1] = ry;
+      positions[idx + 2] = rz;
+      positions[idx + 3] = rx - 0.08;
+      positions[idx + 4] = ry - 0.42;
+      positions[idx + 5] = rz - 0.04;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const mat = new THREE.LineBasicMaterial({ color: 0x9ec5fe, transparent: true, opacity: 0.34 });
+    const mesh = new THREE.LineSegments(geo, mat);
+    this.scene.add(mesh);
+
+    return { mesh, geo, speeds, count };
+  }
+}
+// === MODULE: src/systems/AudioSystem.js ===
+class AudioSystem {
+  constructor(bus) {
+    this.bus = bus;
+    this.ctx = null;
+    this.enabled = false;
+    this.ambientGain = null;
+
+    this.bus.on('sfx:play', ({ f1, f2, dur, type, vol }) => this.beep(f1, f2, dur, type, vol));
+  }
+
+  init() {
+    try {
+      if (this.ctx) {
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+        this.enabled = true;
+        if (this.ambientGain) this.ambientGain.gain.value = 0.12;
+        return;
+      }
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      this.ctx = new AudioCtx();
+      this.enabled = true;
+
+      const bufferSize = this.ctx.sampleRate * 3;
+      const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+      const output = noiseBuffer.getChannelData(0);
+      let lastOut = 0.0;
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        output[i] = (lastOut + 0.02 * white) / 1.02;
+        lastOut = output[i];
+        output[i] *= 3.0;
+      }
+
+      const waveNoise = this.ctx.createBufferSource();
+      waveNoise.buffer = noiseBuffer;
+      waveNoise.loop = true;
+
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 320;
+
+      this.ambientGain = this.ctx.createGain();
+      this.ambientGain.gain.value = 0.12;
+
+      waveNoise.connect(filter);
+      filter.connect(this.ambientGain);
+      this.ambientGain.connect(this.ctx.destination);
+      waveNoise.start();
+    } catch (_) {}
+  }
+
+  toggle() {
+    if (!this.enabled) {
+      this.init();
+      return true;
+    }
+    this.enabled = false;
+    if (this.ambientGain) this.ambientGain.gain.value = 0;
+    return false;
+  }
+
+  beep(freqStart, freqEnd, duration, type = 'sine', vol = 0.09) {
+    if (!this.enabled || !this.ctx) return;
+    try {
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freqStart, now);
+      osc.frequency.exponentialRampToValueAtTime(freqEnd, now + duration);
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    } catch (_) {}
+  }
+}
+// === MODULE: src/systems/InputSystem.js ===
+
+class InputSystem {
+  constructor(state, bus, domElement) {
+    this.state = state;
+    this.bus = bus;
+    this.domElement = domElement;
+
+    this.joyInput = { x: 0, y: 0 };
+    this.keys = {};
+    this.joyTouchId = null;
+    this.camTouchId = null;
+    this.lastCamX = 0;
+    this.lastCamY = 0;
+    this.lastJoyTap = 0;
+
+    this.joyZone = document.getElementById('joystick-zone');
+    this.joyKnob = document.getElementById('joystick-knob');
+
+    this.bindEvents();
+  }
+
+  bindEvents() {
+    this.joyZone.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      const now = performance.now();
+      if (now - this.lastJoyTap < 340) {
+        this.bus.emit('action:spell');
+      }
+      this.lastJoyTap = now;
+      const t = e.changedTouches[0];
+      this.joyTouchId = t.identifier;
+      this.moveJoy(t.clientX, t.clientY);
+    }, { passive: false });
+
+    this.joyZone.addEventListener('dblclick', () => this.bus.emit('action:spell'));
+
+    this.joyZone.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      for (const t of e.changedTouches) {
+        if (t.identifier === this.joyTouchId) this.moveJoy(t.clientX, t.clientY);
+      }
+    }, { passive: false });
+
+    const endJoy = (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === this.joyTouchId) {
+          this.joyTouchId = null;
+          this.joyInput.x = 0;
+          this.joyInput.y = 0;
+          this.joyKnob.style.transform = 'translate(0px, 0px)';
+        }
+      }
+    };
+    this.joyZone.addEventListener('touchend', endJoy);
+    this.joyZone.addEventListener('touchcancel', endJoy);
+
+    this.domElement.addEventListener('touchstart', (e) => {
+      for (const t of e.changedTouches) {
+        if (this.camTouchId === null && t.identifier !== this.joyTouchId) {
+          this.camTouchId = t.identifier;
+          this.lastCamX = t.clientX;
+          this.lastCamY = t.clientY;
+        }
+      }
+    }, { passive: true });
+
+    this.domElement.addEventListener('touchmove', (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === this.camTouchId) {
+          this.state.camYaw -= (t.clientX - this.lastCamX) * 0.0075;
+          this.state.camPitch = THREE.MathUtils.clamp(
+            this.state.camPitch + (t.clientY - this.lastCamY) * 0.006,
+            0.15,
+            1.1
+          );
+          this.lastCamX = t.clientX;
+          this.lastCamY = t.clientY;
+        }
+      }
+    }, { passive: true });
+
+    this.domElement.addEventListener('touchend', (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === this.camTouchId) this.camTouchId = null;
+      }
+    });
+
+    window.addEventListener('keydown', (e) => {
+      this.keys[e.code] = true;
+      if (e.code === 'Space') this.bus.emit('action:spell');
+      if (e.code === 'KeyE') this.bus.emit('action:lantern');
+      if (e.code === 'KeyC') this.bus.emit('action:charm');
+    });
+
+    window.addEventListener('keyup', (e) => {
+      this.keys[e.code] = false;
+    });
+  }
+
+  moveJoy(cx, cy) {
+    const r = this.joyZone.getBoundingClientRect();
+    const maxR = r.width * 0.36;
+    let dx = cx - (r.left + r.width / 2);
+    let dy = cy - (r.top + r.height / 2);
+    const d = Math.hypot(dx, dy);
+    if (d > maxR) {
+      dx = (dx / d) * maxR;
+      dy = (dy / d) * maxR;
+    }
+    this.joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+    this.joyInput.x = dx / maxR;
+    this.joyInput.y = dy / maxR;
+  }
+
+  getMovementVector() {
+    let mx = this.joyInput.x;
+    let mz = this.joyInput.y;
+    if (this.keys['KeyW'] || this.keys['ArrowUp']) mz -= 1;
+    if (this.keys['KeyS'] || this.keys['ArrowDown']) mz += 1;
+    if (this.keys['KeyA'] || this.keys['ArrowLeft']) mx -= 1;
+    if (this.keys['KeyD'] || this.keys['ArrowRight']) mx += 1;
+    return { mx, mz };
+  }
+}
+// === MODULE: src/systems/PhysicsSystem.js ===
+
+class PhysicsSystem {
+  constructor(world) {
+    this.world = world;
+    this._diff = new THREE.Vector3();
+    this._dir = new THREE.Vector3();
+  }
+
+  getWalkableZone(x, z) {
+    const zones = this.world.walkableZones;
+    for (let i = 0; i < zones.length; i++) {
+      const zc = zones[i];
+      if (x >= zc.minX && x <= zc.maxX && z >= zc.minZ && z <= zc.maxZ) return zc;
+    }
+    return null;
+  }
+
+  checkObstacleCollision(nextX, nextZ) {
+    const playerRadius = 0.36;
+    const obstacles = this.world.obstacles;
+    for (let i = 0; i < obstacles.length; i++) {
+      const obs = obstacles[i];
+      if (Math.hypot(nextX - obs.x, nextZ - obs.z) < obs.radius) return true;
+    }
+    const colliders = this.world.buildingColliders;
+    for (let i = 0; i < colliders.length; i++) {
+      const b = colliders[i];
+      if (
+        nextX + playerRadius > b.minX &&
+        nextX - playerRadius < b.maxX &&
+        nextZ + playerRadius > b.minZ &&
+        nextZ - playerRadius < b.maxZ
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  isInsideAnyHouse(x, z) {
+    const houses = this.world.houseInteriors;
+    for (let i = 0; i < houses.length; i++) {
+      const h = houses[i];
+      if (x > h.minX + 0.15 && x < h.maxX - 0.15 && z > h.minZ + 0.15 && z < h.maxZ - 0.22) {
+        return h;
+      }
+    }
+    return null;
+  }
+
+  isLineOfSightBlocked(gx, gz, px, pz) {
+    if (this.isInsideAnyHouse(px, pz)) return true;
+
+    const vx = px - gx;
+    const vz = pz - gz;
+    const lenSq = vx * vx + vz * vz;
+    if (lenSq < 0.001) return false;
+
+    const obstacles = this.world.obstacles;
+    for (let i = 0; i < obstacles.length; i++) {
+      const obs = obstacles[i];
+      if (!obs.blocksSight) continue;
+      const t = Math.max(0, Math.min(1, ((obs.x - gx) * vx + (obs.z - gz) * vz) / lenSq));
+      const projX = gx + t * vx;
+      const projZ = gz + t * vz;
+      if (Math.hypot(obs.x - projX, obs.z - projZ) < obs.radius * 0.85) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  intersectRayAABB(origin, dir, maxDist, box, camPad) {
+    const minX = box.minX - camPad;
+    const maxX = box.maxX + camPad;
+    const minY = (box.minY !== undefined ? box.minY : 1.8) - camPad;
+    const maxY = (box.maxY !== undefined ? box.maxY : 6.0) + camPad;
+    const minZ = box.minZ - camPad;
+    const maxZ = box.maxZ + camPad;
+
+    let tMin = 0;
+    let tMax = maxDist;
+
+    if (Math.abs(dir.x) < 1e-6) {
+      if (origin.x < minX || origin.x > maxX) return null;
+    } else {
+      const invD = 1 / dir.x;
+      let t1 = (minX - origin.x) * invD;
+      let t2 = (maxX - origin.x) * invD;
+      if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+      tMin = Math.max(tMin, t1);
+      tMax = Math.min(tMax, t2);
+      if (tMin > tMax) return null;
+    }
+
+    if (Math.abs(dir.y) < 1e-6) {
+      if (origin.y < minY || origin.y > maxY) return null;
+    } else {
+      const invD = 1 / dir.y;
+      let t1 = (minY - origin.y) * invD;
+      let t2 = (maxY - origin.y) * invD;
+      if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+      tMin = Math.max(tMin, t1);
+      tMax = Math.min(tMax, t2);
+      if (tMin > tMax) return null;
+    }
+
+    if (Math.abs(dir.z) < 1e-6) {
+      if (origin.z < minZ || origin.z > maxZ) return null;
+    } else {
+      const invD = 1 / dir.z;
+      let t1 = (minZ - origin.z) * invD;
+      let t2 = (maxZ - origin.z) * invD;
+      if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+      tMin = Math.max(tMin, t1);
+      tMax = Math.min(tMax, t2);
+      if (tMin > tMax) return null;
+    }
+
+    return tMin;
+  }
+
+  resolveCameraCollision(targetPos, desiredCamPos, outSafePos) {
+    this._diff.subVectors(desiredCamPos, targetPos);
+    const maxDist = this._diff.length();
+    if (maxDist < 0.001) {
+      return outSafePos.copy(desiredCamPos);
+    }
+
+    this._dir.copy(this._diff).divideScalar(maxDist);
+    let safeDist = maxDist;
+    const camPad = 0.30;
+
+    const colliders = this.world.buildingColliders;
+    for (let i = 0; i < colliders.length; i++) {
+      const hitT = this.intersectRayAABB(targetPos, this._dir, safeDist, colliders[i], camPad);
+      if (hitT !== null && hitT < safeDist) {
+        safeDist = Math.max(0.45, hitT);
+      }
+    }
+
+    const currentHouse = this.isInsideAnyHouse(targetPos.x, targetPos.z);
+    if (currentHouse) {
+      const maxCeilY = currentHouse.ceilingY - camPad;
+      if (this._dir.y > 0.001 && targetPos.y + this._dir.y * safeDist > maxCeilY) {
+        const tCeil = (maxCeilY - targetPos.y) / this._dir.y;
+        if (tCeil >= 0 && tCeil < safeDist) {
+          safeDist = Math.max(0.45, tCeil);
+        }
+      }
+    }
+
+    const minFloorY = 2.08;
+    if (this._dir.y < -0.001 && targetPos.y + this._dir.y * safeDist < minFloorY) {
+      const tFloor = (minFloorY - targetPos.y) / this._dir.y;
+      if (tFloor >= 0 && tFloor < safeDist) {
+        safeDist = Math.max(0.45, tFloor);
+      }
+    }
+
+    return outSafePos.copy(targetPos).addScaledVector(this._dir, safeDist);
+  }
+}
+// === MODULE: src/systems/AISystem.js ===
+
+class AISystem {
+  constructor(state, bus, physics, player, guardRigs) {
+    this.state = state;
+    this.bus = bus;
+    this.physics = physics;
+    this.player = player;
+    this.guardRigs = Array.isArray(guardRigs) ? guardRigs : [guardRigs];
+    this.joyZone = document.getElementById('joystick-zone');
+    this._bowlWorldPos = new THREE.Vector3();
+    this.spottedSquareGuard = false;
+  }
+
+  updateSmokingPipe(rig, dt, elapsedTime) {
+    if (!rig.isSmoking || !rig.pipeBowlTip) return;
+
+    // Cycle de bouffée : toutes les ~4.2s, le garde tire sur sa pipe et fait rougeoyer la braise
+    const puffWave = Math.max(0, Math.sin(elapsedTime * 1.5));
+    const puffIntensity = Math.pow(puffWave, 4);
+
+    if (rig.pipeArm) {
+      rig.pipeArm.rotation.x = -puffIntensity * 0.24;
+      rig.pipeArm.rotation.y = puffIntensity * 0.12;
+    }
+    if (rig.pipeEmber) {
+      const col = new THREE.Color().setHSL(0.03 + puffIntensity * 0.05, 1.0, 0.45 + puffIntensity * 0.35);
+      rig.pipeEmber.material.color.copy(col);
+      rig.pipeEmber.scale.setScalar(0.9 + puffIntensity * 0.45);
+    }
+    if (rig.pipeEmberLight) {
+      rig.pipeEmberLight.intensity = 0.55 + puffIntensity * 1.45;
+    }
+    if (rig.pipeEmberSprite) {
+      rig.pipeEmberSprite.scale.setScalar(0.22 + puffIntensity * 0.28);
+    }
+
+    rig.root.updateMatrixWorld(true);
+    rig.pipeBowlTip.getWorldPosition(this._bowlWorldPos);
+
+    const list = rig.smokeParticles;
+    for (let i = 0; i < list.length; i++) {
+      const p = list[i];
+      p.age += dt;
+      if (p.age >= p.maxAge) {
+        p.age = 0;
+        p.maxAge = 2.6 + Math.random() * 1.1;
+        p.sprite.position.copy(this._bowlWorldPos);
+        p.sprite.position.x += (Math.random() - 0.5) * 0.04;
+        p.sprite.position.z += (Math.random() - 0.5) * 0.04;
+        const exhaleBoost = puffIntensity > 0.45 ? 1.55 : 1.0;
+        p.vx = (-0.14 + (Math.random() - 0.5) * 0.14) * exhaleBoost;
+        p.vy = (0.30 + Math.random() * 0.14) * exhaleBoost;
+        p.vz = (-0.06 + (Math.random() - 0.5) * 0.14) * exhaleBoost;
+      }
+
+      const life = p.age / p.maxAge;
+      p.sprite.position.x += (p.vx + Math.sin(elapsedTime * 2.2 + i) * 0.06) * dt;
+      p.sprite.position.y += p.vy * dt;
+      p.sprite.position.z += (p.vz + Math.cos(elapsedTime * 1.9 + i) * 0.06) * dt;
+
+      const scale = 0.10 + life * 0.52;
+      p.sprite.scale.set(scale, scale, 1);
+      p.sprite.material.rotation += p.rotSpeed * dt;
+      const fadeIn = Math.min(1, life * 5.0);
+      const fadeOut = Math.pow(1 - life, 1.5);
+      p.sprite.material.opacity = fadeIn * fadeOut * (0.34 + puffIntensity * 0.16);
+    }
+  }
+
+  update(dt, elapsedTime) {
+    if (this.state.stealthCooldown > 0) {
+      this.state.stealthCooldown = Math.max(0, this.state.stealthCooldown - dt);
+    }
+    if (this.state.squareGuardCooldown > 0) {
+      this.state.squareGuardCooldown = Math.max(0, this.state.squareGuardCooldown - dt);
+    }
+
+    const wasCharmed = this.state.guardCharmedTimer > 0;
+    if (wasCharmed) {
+      this.state.guardCharmedTimer = Math.max(0, this.state.guardCharmedTimer - dt);
+      if (this.state.guardCharmedTimer === 0) {
+        this.bus.emit('log', "[Bannbaladin] L'effet du charme se dissipe : les gardes reprennent leur ronde.");
+        this.state.notifyHUD();
+      }
+    }
+
+    let dockAlertTrigger = false;
+    let squareAlertTrigger = false;
+
+    for (let gIdx = 0; gIdx < this.guardRigs.length; gIdx++) {
+      const rig = this.guardRigs[gIdx];
+      const guard = rig.root;
+      const visionCone = rig.visionCone;
+      const charmHalo = rig.charmHalo;
+
+      if (rig.isSmoking) {
+        this.updateSmokingPipe(rig, dt, elapsedTime);
+      }
+
+      // Couleur du cône de vision de la sentinelle fumeuse selon l'avancement du pacte
+      const isAlliedSquareGuard = rig.isSmoking && this.state.aleQuestStage !== 'none';
+
+      if (this.state.guardCharmedTimer > 0) {
+        charmHalo.material.opacity = 0.85;
+        charmHalo.position.y = 1.95 + Math.sin(elapsedTime * 4 + gIdx) * 0.05;
+        visionCone.material.color.setHex(0xf43f5e);
+        visionCone.material.opacity = 0.12;
+        rig.legL.rotation.x = THREE.MathUtils.lerp(rig.legL.rotation.x, 0, 0.15);
+        rig.legR.rotation.x = THREE.MathUtils.lerp(rig.legR.rotation.x, 0, 0.15);
+      } else {
+        charmHalo.material.opacity = 0;
+        if (isAlliedSquareGuard) {
+          visionCone.material.color.setHex(this.state.aleQuestStage === 'completed' ? 0x22c55e : 0xfacc15);
+          visionCone.material.opacity = 0.18;
+        } else {
+          visionCone.material.color.setHex(0xff6b35);
+          visionCone.material.opacity = 0.24;
+        }
+
+        if (!rig.isSmoking) {
+          // Garde 1 : patrouille sur le quai principal
+          guard.position.x += this.state.guardDir * 2.5 * dt;
+          this.state.guardPhase += dt * 7.5;
+          const swing = Math.sin(this.state.guardPhase) * 0.42;
+          rig.legL.rotation.x = swing;
+          rig.legR.rotation.x = -swing;
+
+          if (guard.position.x < -12) {
+            this.state.guardDir = 1;
+            guard.rotation.y = Math.PI / 2;
+          }
+          if (guard.position.x > 13) {
+            this.state.guardDir = -1;
+            guard.rotation.y = -Math.PI / 2;
+          }
+        } else if (!this.state.inDialogue) {
+          // Garde 2 : fume sa pipe sur la place centrale en flânant lentement
+          if (rig.pauseTimer > 0) {
+            rig.pauseTimer -= dt;
+            rig.legL.rotation.x = THREE.MathUtils.lerp(rig.legL.rotation.x, 0, 0.15);
+            rig.legR.rotation.x = THREE.MathUtils.lerp(rig.legR.rotation.x, 0, 0.15);
+            guard.rotation.y += Math.sin(elapsedTime * 1.1) * 0.35 * dt;
+          } else {
+            guard.position.x += rig.patrolDir * 1.15 * dt;
+            rig.patrolPhase += dt * 4.4;
+            const swing = Math.sin(rig.patrolPhase) * 0.28;
+            rig.legL.rotation.x = swing;
+            rig.legR.rotation.x = -swing;
+
+            if (guard.position.x > 3.6) {
+              rig.patrolDir = -1;
+              guard.rotation.y = -Math.PI / 2;
+              rig.pauseTimer = 2.4;
+            } else if (guard.position.x < -4.2) {
+              rig.patrolDir = 1;
+              guard.rotation.y = Math.PI / 2;
+              rig.pauseTimer = 2.4;
+            }
+          }
+        }
+      }
+
+      if (this.state.levelFinished || this.state.inDialogue) continue;
+
+      const dx = this.player.position.x - guard.position.x;
+      const dz = this.player.position.z - guard.position.z;
+      const distToGuard = Math.hypot(dx, dz);
+
+      if (rig.isSmoking && !this.spottedSquareGuard && distToGuard < 12.5) {
+        this.spottedSquareGuard = true;
+        this.bus.emit('log', "[Place d'Havena] Un garde fume sa pipe sur la place — la braise rougeoyante trahit sa position.");
+      }
+
+      const forwardX = Math.sin(guard.rotation.y);
+      const forwardZ = Math.cos(guard.rotation.y);
+      const dot = distToGuard > 0.001 ? (dx * forwardX + dz * forwardZ) / distToGuard : 1;
+      const angleToPlayer = Math.acos(Math.max(-1, Math.min(1, dot)));
+
+      const effectiveConeDist = this.state.lanternOn ? rig.visionRadius : Math.max(3.9, rig.visionRadius - 1.8);
+      const blockedByCrate = this.physics.isLineOfSightBlocked(
+        guard.position.x,
+        guard.position.z,
+        this.player.position.x,
+        this.player.position.z
+      );
+      const inCone = distToGuard < effectiveConeDist && angleToPlayer < rig.visionHalfAngle && !blockedByCrate;
+      const hearingDist = this.state.isSprinting ? 3.4 : 1.55;
+      const inProximity = distToGuard < hearingDist;
+
+      if (rig.isSmoking) {
+        if ((inCone || distToGuard < 2.2) && this.state.squareGuardCooldown <= 0) {
+          squareAlertTrigger = true;
+          // Oriente la sentinelle vers le joueur pour la controverse
+          guard.rotation.y = Math.atan2(dx, dz);
+        }
+      } else if (inCone || inProximity) {
+        dockAlertTrigger = true;
+      }
+    }
+
+    if (this.state.levelFinished || this.state.inDialogue) return;
+
+    // Priorité 1 : La sentinelle qui fume sur la place engage une controverse à choix multiples !
+    if (
+      squareAlertTrigger &&
+      this.state.spellTimer <= 0 &&
+      this.state.guardCharmedTimer <= 0 &&
+      this.state.charmTimer <= 0 &&
+      this.state.squareGuardCooldown <= 0
+    ) {
+      this.state.inStealthCheck = false;
+      this.joyZone.classList.remove('alert-flash');
+      this.bus.emit('dialogue:open', { stage: this.state.aleQuestStage });
+      return;
+    }
+
+    // Priorité 2 : La patrouille du quai déclenche le test de discrétion classique
+    if (this.state.inStealthCheck) {
+      this.state.stealthTimer -= dt;
+      this.joyZone.classList.add('alert-flash');
+      if (this.state.stealthTimer <= 0) {
+        this.state.inStealthCheck = false;
+        this.joyZone.classList.remove('alert-flash');
+
+        if (this.state.spellTimer > 0 || this.state.guardCharmedTimer > 0 || this.state.charmTimer > 0) {
+          this.bus.emit(
+            'log',
+            this.state.spellTimer > 0
+              ? '[Nebelwand] Votre voile de brume dissipe les soupçons de la garde !'
+              : "[Aura de Charme] Le garde vous salue poliment sans donner l'alerte !"
+          );
+          this.state.notifyHUD();
+        } else {
+          const [r1, r2, r3] = this.state.roll3d20();
+          const ringBonus = this.state.hasRubyRing ? 2 : 0;
+          const success = !this.state.lanternOn && r1 <= (13 + ringBonus) && r2 <= (14 + ringBonus) && r3 <= (13 + ringBonus);
+          this.state.notifyHUD();
+
+          if (success) {
+            this.state.stealthCooldown = 3.0;
+            this.bus.emit(
+              'log',
+              `[Discrétion • 3d20: ${r1}/${r2}/${r3}${ringBonus ? ' (+2 Rubis)' : ''}] Réussite ! Vous vous fondez dans l'ombre.`
+            );
+          } else {
+            this.bus.emit('level:end', {
+              success: false,
+              reason: this.state.lanternOn
+                ? 'Votre lanterne allumée a trahi votre cachette devant la patrouille !'
+                : `Jet de Discrétion raté (3d20 : ${r1}/${r2}/${r3}) ! La garde a repéré votre silhouette.`
+            });
+          }
+        }
+      }
+    } else if (
+      dockAlertTrigger &&
+      this.state.spellTimer <= 0 &&
+      this.state.guardCharmedTimer <= 0 &&
+      this.state.charmTimer <= 0 &&
+      this.state.stealthCooldown <= 0
+    ) {
+      this.state.inStealthCheck = true;
+      this.state.stealthTimer = 1.3;
+      this.bus.emit('sfx:play', { f1: 440, f2: 520, dur: 0.15, type: 'triangle', vol: 0.08 });
+      this.bus.emit('log', '[Alerte ! Test de Discrétion 3d20 sous 13/14/13] Cachez-vous ou lancez Brume !');
+      this.state.notifyHUD();
+    }
+  }
+}
+// === MODULE: src/systems/InteractionSystem.js ===
+
+class InteractionSystem {
+  constructor(state, bus, world, player, ship, targetBeacon) {
+    this.state = state;
+    this.bus = bus;
+    this.world = world;
+    this.player = player;
+    this.ship = ship;
+    this.targetBeacon = targetBeacon;
+
+    this.shipStartPos = new THREE.Vector3(24, 0, 14);
+    this.shipDockPos = new THREE.Vector3(6.9, 0, 8.0);
+    this.boardingTarget = new THREE.Vector3(4, 1.74, 8.2);
+  }
+
+  reset() {
+    this.world.secretRug.lifted = false;
+    if (this.world.secretRug.mesh) {
+      this.world.secretRug.mesh.position.set(0, 0.095, -0.2);
+      this.world.secretRug.mesh.rotation.set(-Math.PI / 2, 0, 0);
+    }
+    this.world.secretKey.collected = false;
+    if (this.world.secretKey.mesh) this.world.secretKey.mesh.visible = true;
+
+    const chest = this.world.secretChest;
+    chest.opened = false;
+    chest.looted = false;
+    chest.lockedMsgCooldown = 0;
+    if (chest.lidPivot) chest.lidPivot.rotation.x = 0;
+    if (chest.scrollMesh) chest.scrollMesh.visible = true;
+    if (chest.ringGroup) chest.ringGroup.visible = true;
+
+    // Reset Quête Cervoise & Tour
+    this.world.aleProp.collected = false;
+    if (this.world.aleProp.group) this.world.aleProp.group.visible = true;
+
+    const td = this.world.towerDoor;
+    td.isOpen = false;
+    td.angle = 0;
+    td.lockedMsgCooldown = 0;
+    if (td.pivot) td.pivot.rotation.y = 0;
+    if (td.colliderIndex >= 0 && this.world.buildingColliders[td.colliderIndex]) {
+      this.world.buildingColliders[td.colliderIndex].maxY = 1.8 + 2.05;
+      this.world.buildingColliders[td.colliderIndex].minX = 4.0 - 0.62;
+      this.world.buildingColliders[td.colliderIndex].maxX = 4.0 + 0.62;
+    }
+
+    this.world.towerPurse.collected = false;
+    if (this.world.towerPurse.group) this.world.towerPurse.group.visible = true;
+
+    this.ship.position.copy(this.shipStartPos);
+  }
+
+  update(dt, elapsedTime) {
+    const px = this.player.position.x;
+    const pz = this.player.position.z;
+
+    const doors = this.world.doors;
+    for (let i = 0; i < doors.length; i++) {
+      const d = doors[i];
+      const distDoor = Math.hypot(px - d.worldX, pz - d.worldZ);
+      const shouldOpen = distDoor < 2.15;
+      if (shouldOpen !== d.isOpen) {
+        d.isOpen = shouldOpen;
+        this.bus.emit('sfx:play', {
+          f1: shouldOpen ? 190 : 140,
+          f2: shouldOpen ? 240 : 105,
+          dur: 0.14,
+          type: 'triangle',
+          vol: 0.06
+        });
+        if (shouldOpen) {
+          this.bus.emit('log', "[Bâtiment] Vous ouvrez la porte et entrez à l'abri des regards.");
+        }
+      }
+      const targetAngle = d.isOpen ? -Math.PI * 0.55 : 0;
+      d.angle = THREE.MathUtils.lerp(d.angle, targetAngle, Math.min(1, dt * 8));
+      d.pivot.rotation.y = d.angle;
+    }
+
+    const rug = this.world.secretRug;
+    const key = this.world.secretKey;
+    if (rug.mesh) {
+      const distRug = Math.hypot(px - rug.worldX, pz - rug.worldZ);
+      if (distRug < 1.35 && !rug.lifted) {
+        rug.lifted = true;
+        this.bus.emit('sfx:play', { f1: 280, f2: 420, dur: 0.18, type: 'sine', vol: 0.08 });
+        this.bus.emit('log', '[Fouille] Un coin du tapis se soulève... Une clé en fer forgé brillait dessous !');
+      }
+      if (rug.lifted) {
+        rug.mesh.position.x = THREE.MathUtils.lerp(rug.mesh.position.x, -0.65, dt * 5);
+        rug.mesh.position.y = THREE.MathUtils.lerp(rug.mesh.position.y, 0.14, dt * 5);
+      }
+      if (rug.lifted && !key.collected && distRug < 1.15) {
+        key.collected = true;
+        this.state.hasChestKey = true;
+        if (key.mesh) key.mesh.visible = false;
+        this.bus.emit('sfx:play', { f1: 520, f2: 780, dur: 0.25, type: 'triangle', vol: 0.1 });
+        this.bus.emit('log', '[Objet trouvé] Clé en fer forgé ramassée ! Elle doit ouvrir un coffre dans une autre maison.');
+        this.state.notifyHUD();
+      }
+    }
+
+    const chest = this.world.secretChest;
+    if (chest.group) {
+      if (chest.lockedMsgCooldown > 0) {
+        chest.lockedMsgCooldown = Math.max(0, chest.lockedMsgCooldown - dt);
+      }
+      const distChest = Math.hypot(px - chest.worldX, pz - chest.worldZ);
+      if (distChest < 1.45 && !chest.opened) {
+        if (this.state.hasChestKey) {
+          chest.opened = true;
+          this.bus.emit('sfx:play', { f1: 330, f2: 660, dur: 0.35, type: 'sine', vol: 0.11 });
+          this.bus.emit('log', "[Serrure] La clé tourne dans la serrure ! Le coffre s'ouvre...");
+        } else if (chest.lockedMsgCooldown <= 0) {
+          chest.lockedMsgCooldown = 4.0;
+          this.bus.emit('sfx:play', { f1: 140, f2: 110, dur: 0.15, type: 'sawtooth', vol: 0.07 });
+          this.bus.emit('log', '[Coffre verrouillé] Ce coffre est fermé à clé. Cherchez dans les autres maisons...');
+        }
+      }
+
+      if (chest.opened) {
+        chest.lidPivot.rotation.x = THREE.MathUtils.lerp(chest.lidPivot.rotation.x, -Math.PI * 0.58, dt * 5);
+        if (chest.ringGroup && chest.ringGroup.visible) {
+          chest.ringGroup.rotation.y += dt * 2.5;
+        }
+        if (!chest.looted && distChest < 1.35) {
+          chest.looted = true;
+          this.state.hasHavenaMap = true;
+          this.state.hasRubyRing = true;
+          this.state.au = Math.min(this.state.maxAu, this.state.au + 6);
+          if (chest.scrollMesh) chest.scrollMesh.visible = false;
+          if (chest.ringGroup) chest.ringGroup.visible = false;
+          this.bus.emit('sfx:play', { f1: 587, f2: 987, dur: 0.45, type: 'sine', vol: 0.12 });
+          this.bus.emit('log', "[Trésor] Carte d'Havena et Bague Rubis obtenues ! Pouvoir actif débloqué : Aura de Charme (💍 / C).");
+          this.state.notifyHUD();
+        }
+      }
+    }
+
+    // 1. Récupération de la chope de cervoise à l'étal ouest de la place
+    const ale = this.world.aleProp;
+    if (ale.group && !ale.collected) {
+      ale.group.rotation.y += dt * 1.4;
+      const distAle = Math.hypot(px - ale.worldX, pz - ale.worldZ);
+      if (distAle < 1.55) {
+        ale.collected = true;
+        ale.group.visible = false;
+        this.state.hasAle = true;
+        this.bus.emit('sfx:play', { f1: 420, f2: 640, dur: 0.25, type: 'sine', vol: 0.1 });
+        if (this.state.aleQuestStage === 'need_ale') {
+          this.state.questStep = 'Quête : Rapportez la cervoise (🍺) à la sentinelle qui fume sur la place.';
+          this.bus.emit('log', '[Objet récupéré] Chope de cervoise fraîche ! Rapportez-la à la sentinelle qui fume.');
+        } else {
+          this.bus.emit('log', '[Objet récupéré] Vous emportez une chope de cervoise mousseuse depuis le comptoir.');
+        }
+        this.state.notifyHUD();
+      }
+    }
+
+    // 2. Porte de la Tour du Bastion (verrouillée tant que le joueur n'a pas la clef de la sentinelle)
+    const td = this.world.towerDoor;
+    if (td.pivot) {
+      if (td.lockedMsgCooldown > 0) {
+        td.lockedMsgCooldown = Math.max(0, td.lockedMsgCooldown - dt);
+      }
+      const distTowerDoor = Math.hypot(px - td.worldX, pz - td.worldZ);
+      if (distTowerDoor < 2.15) {
+        if (this.state.hasTowerKey) {
+          if (!td.isOpen) {
+            td.isOpen = true;
+            // Libère le passage dans le collider de la porte
+            if (td.colliderIndex >= 0 && this.world.buildingColliders[td.colliderIndex]) {
+              this.world.buildingColliders[td.colliderIndex].maxX = this.world.buildingColliders[td.colliderIndex].minX - 1;
+            }
+            this.bus.emit('sfx:play', { f1: 260, f2: 490, dur: 0.35, type: 'triangle', vol: 0.1 });
+            this.bus.emit('log', '[Tour du Bastion] La clef de la sentinelle déverrouille la lourde porte en chêne !');
+          }
+        } else if (td.lockedMsgCooldown <= 0) {
+          td.lockedMsgCooldown = 4.0;
+          this.bus.emit('sfx:play', { f1: 130, f2: 95, dur: 0.16, type: 'sawtooth', vol: 0.08 });
+          this.bus.emit('log', '[Porte verrouillée] La tour du bastion est fermée à clef. La sentinelle fumeuse doit la posséder...');
+        }
+      }
+      const targetTowerAngle = td.isOpen ? -Math.PI * 0.56 : 0;
+      td.angle = THREE.MathUtils.lerp(td.angle, targetTowerAngle, Math.min(1, dt * 6));
+      td.pivot.rotation.y = td.angle;
+    }
+
+    // 3. Bourse de 20 écus d'or à l'intérieur de la Tour du Bastion
+    const purse = this.world.towerPurse;
+    if (purse.group && !purse.collected) {
+      purse.group.rotation.y += dt * 1.8;
+      const distPurse = Math.hypot(px - purse.worldX, pz - purse.worldZ);
+      if (distPurse < 1.35 && this.state.hasTowerKey) {
+        purse.collected = true;
+        purse.group.visible = false;
+        this.state.ecus += 20;
+        if (this.state.aleQuestStage === 'has_tower_key') {
+          this.state.aleQuestStage = 'purse_found';
+          this.state.questStep = 'Quête : Retournez voir la sentinelle pour partager les 20 écus (🪙).';
+        }
+        this.bus.emit('sfx:play', { f1: 660, f2: 1180, dur: 0.45, type: 'sine', vol: 0.12 });
+        this.bus.emit('log', "[Butin de la Tour] Bourse de 20 écus d'or récupérée ! Retournez partager le magot avec la sentinelle.");
+        this.state.notifyHUD();
+      }
+    }
+
+    if (!this.state.levelFinished) {
+      if (!this.state.shipArriving && px > 2.2 && px < 5.8 && pz > 0.5) {
+        this.state.shipArriving = true;
+        this.bus.emit('sfx:play', { f1: 587, f2: 880, dur: 0.8, type: 'sine', vol: 0.1 });
+        this.state.questStep = "2. Un navire accoste ! Rejoignez l'embarcadère.";
+        this.bus.emit('log', '[Événement] Cloche de bord : le navire contrebandier accoste au ponton !');
+        this.state.notifyHUD();
+      }
+
+      if (this.state.shipArriving && !this.state.shipDocked) {
+        this.ship.position.lerp(this.shipDockPos, dt * 1.1);
+        if (this.ship.position.distanceTo(this.shipDockPos) < 0.35) {
+          this.state.shipDocked = true;
+          this.state.questStep = "3. Le navire est à quai ! Avancez jusqu'au cercle doré.";
+          this.bus.emit('log', '[Navire à quai] Montez à bord avant le retour de la patrouille !');
+          this.state.notifyHUD();
+        }
+      }
+
+      this.targetBeacon.scale.setScalar(1 + Math.sin(elapsedTime * 4) * 0.12);
+      if (this.state.shipDocked && this.player.position.distanceTo(this.boardingTarget) < 1.65) {
+        this.bus.emit('level:end', {
+          success: true,
+          reason: "Vous avez déjoué la Garde d'Havena et embarqué vers la Ville Engloutie !"
+        });
+      }
+    }
+
+    this.ship.position.y = Math.sin(elapsedTime * 1.8) * 0.09;
+    this.ship.rotation.z = Math.sin(elapsedTime * 1.4) * 0.035;
+  }
+}
+// === MODULE: src/ui/MinimapSystem.js ===
+class MinimapSystem {
+  constructor(state, world, player, guards, ship) {
+    this.state = state;
+    this.world = world;
+    this.player = player;
+    this.guards = Array.isArray(guards) ? guards : [guards];
+    this.ship = ship;
+
+    this.canvas = document.getElementById('minimap-canvas');
+    this.ctx = this.canvas.getContext('2d');
+    this.frameCounter = 0;
+
+    this.staticBg = document.createElement('canvas');
+    this.staticBg.width = this.canvas.width;
+    this.staticBg.height = this.canvas.height;
+    this.bakeStaticBackground();
+  }
+
+  toMapX(wx) {
+    return 70 + wx * 2.65;
+  }
+
+  toMapY(wz) {
+    return 86 + wz * 2.65;
+  }
+
+  bakeStaticBackground() {
+    const ctx = this.staticBg.getContext('2d');
+    const w = this.staticBg.width;
+    const h = this.staticBg.height;
+
+    ctx.fillStyle = '#38576b';
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.fillStyle = '#c4ae82';
+    ctx.fillRect(this.toMapX(-18), this.toMapY(-25.5), 36 * 2.65, 25 * 2.65);
+    ctx.fillRect(this.toMapX(-26), this.toMapY(-18.5), 52 * 2.65, 8 * 2.65);
+
+    ctx.fillStyle = '#38576b';
+    ctx.fillRect(this.toMapX(-20.8), this.toMapY(-25.5), 2.8 * 2.65, 25 * 2.65);
+    ctx.fillRect(this.toMapX(18.0), this.toMapY(-25.5), 2.8 * 2.65, 25 * 2.65);
+    ctx.fillStyle = '#a89268';
+    ctx.fillRect(this.toMapX(-21.3), this.toMapY(-15.6), 4.2 * 2.65, 2.2 * 2.65);
+    ctx.fillRect(this.toMapX(17.1), this.toMapY(-15.6), 4.2 * 2.65, 2.2 * 2.65);
+
+    ctx.fillStyle = '#5c4626';
+    [-12, -5.5, 1, 7.5, 14].forEach((hx) => {
+      const mx = this.toMapX(hx);
+      const mz = this.toMapY(-7.8);
+      ctx.fillRect(mx - 6.4, mz - 6.1, 12.8, 12.2);
+      ctx.fillStyle = '#9e8256';
+      ctx.fillRect(mx - 4.6, mz - 4.3, 9.2, 8.6);
+      ctx.fillRect(mx - 1.8, mz + 4.3, 3.6, 2.0);
+      ctx.fillStyle = '#5c4626';
+    });
+
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(this.toMapX(-7.4), this.toMapY(-23.8), 6.2 * 2.65, 3.2 * 2.65);
+    ctx.fillRect(this.toMapX(1.8), this.toMapY(-24.4), 4.4 * 2.65, 4.4 * 2.65);
+
+    ctx.fillStyle = '#9a3412';
+    for (const st of this.world.mapStalls) {
+      ctx.fillRect(this.toMapX(st.x - st.w / 2), this.toMapY(st.z - st.d / 2), st.w * 2.65, st.d * 2.65);
+    }
+
+    ctx.fillStyle = '#4a3319';
+    for (const obs of this.world.obstacles) {
+      ctx.fillRect(this.toMapX(obs.x) - 2.5, this.toMapY(obs.z) - 2.5, 5, 5);
+    }
+  }
+
+  update() {
+    this.frameCounter = (this.frameCounter + 1) & 1;
+    if (this.frameCounter !== 0) return;
+
+    const ctx = this.ctx;
+    ctx.drawImage(this.staticBg, 0, 0);
+
+    if (this.state.hasHavenaMap) {
+      for (const g of this.guards) {
+        ctx.save();
+        ctx.translate(this.toMapX(g.position.x), this.toMapY(g.position.z));
+        ctx.rotate(-g.rotation.y + Math.PI / 2);
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.28)';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, 6.4 * 2.65, -Math.PI / 5, Math.PI / 5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(this.toMapX(4), this.toMapY(8.2), 4.5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = '#3d2817';
+    ctx.fillRect(this.toMapX(this.ship.position.x) - 3.5, this.toMapY(this.ship.position.z) - 8, 7, 16);
+
+    for (const g of this.guards) {
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(this.toMapX(g.position.x), this.toMapY(g.position.z), 4.0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = this.state.spellTimer > 0 ? '#60a5fa' : '#facc15';
+    ctx.beginPath();
+    ctx.arc(this.toMapX(this.player.position.x), this.toMapY(this.player.position.z), 4.0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+// === MODULE: src/ui/HUDSystem.js ===
+class HUDSystem {
+  constructor(state, bus, audio) {
+    this.state = state;
+    this.bus = bus;
+    this.audio = audio;
+
+    this.elBarLe = document.getElementById('bar-le');
+    this.elValLe = document.getElementById('val-le');
+    this.elBarAe = document.getElementById('bar-ae');
+    this.elValAe = document.getElementById('val-ae');
+    this.elBarAu = document.getElementById('bar-au');
+    this.elValAu = document.getElementById('val-au');
+    this.elEye = document.getElementById('eye-icon');
+    this.elLootKey = document.getElementById('loot-key');
+    this.elLootMap = document.getElementById('loot-map');
+    this.elLootRing = document.getElementById('loot-ring');
+    this.elLootAle = document.getElementById('loot-ale');
+    this.elLootTowerKey = document.getElementById('loot-towerkey');
+    this.elLootEcus = document.getElementById('loot-ecus');
+    this.elQuestStep = document.getElementById('quest-step');
+    this.elLog = document.getElementById('dice-log');
+
+    this.dlgOverlay = document.getElementById('dialogue-overlay');
+    this.dlgTitle = document.getElementById('dlg-title');
+    this.dlgSub = document.getElementById('dlg-sub');
+    this.dlgGold = document.getElementById('dlg-gold');
+    this.dlgText = document.getElementById('dlg-text');
+    this.dlgChoices = document.getElementById('dlg-choices');
+
+    this.btnAudio = document.getElementById('btn-audio');
+    this.btnLandscape = document.getElementById('btn-landscape');
+    this.btnLantern = document.getElementById('btn-lantern');
+    this.btnSpell = document.getElementById('btn-spell');
+    this.btnCharm = document.getElementById('btn-charm');
+    this.btnSprint = document.getElementById('btn-sprint');
+    this.btnRestart = document.getElementById('btn-restart');
+
+    this.modalOverlay = document.getElementById('modal-overlay');
+    this.modalTitle = document.getElementById('modal-title');
+    this.modalDesc = document.getElementById('modal-desc');
+    this.modalStats = document.getElementById('modal-stats');
+
+    this.bindEvents();
+  }
+
+  bindEvents() {
+    this.bus.on('hud:dirty', () => this.render());
+    this.bus.on('log', (msg) => {
+      this.elLog.textContent = msg;
+    });
+    this.bus.on('level:end', ({ success, reason }) => this.showEndModal(success, reason));
+    this.bus.on('dialogue:open', ({ stage }) => this.openControverse(stage));
+
+    this.btnAudio.addEventListener('click', () => {
+      const on = this.audio.toggle();
+      this.btnAudio.textContent = on ? '🔊 Audio' : '🔇 Audio';
+      this.btnAudio.classList.toggle('active', on);
+    });
+
+    window.addEventListener('touchstart', () => {
+      if (!this.audio.ctx) {
+        this.audio.init();
+        this.btnAudio.textContent = '🔊 Audio';
+        this.btnAudio.classList.add('active');
+      }
+    }, { once: true });
+
+    this.btnLandscape.addEventListener('click', async () => {
+      try {
+        if (!document.fullscreenElement) {
+          await document.documentElement.requestFullscreen();
+          if (screen.orientation && screen.orientation.lock) {
+            await screen.orientation.lock('landscape').catch(() => {});
+          }
+          this.btnLandscape.classList.add('active');
+        } else {
+          await document.exitFullscreen();
+          this.btnLandscape.classList.remove('active');
+        }
+      } catch (_) {}
+    });
+
+    this.btnLantern.addEventListener('click', () => this.bus.emit('action:lantern'));
+    this.btnSpell.addEventListener('click', () => this.bus.emit('action:spell'));
+    this.btnCharm.addEventListener('click', () => this.bus.emit('action:charm'));
+    this.btnSprint.addEventListener('click', () => {
+      this.state.isSprinting = !this.state.isSprinting;
+      this.btnSprint.classList.toggle('active', this.state.isSprinting);
+    });
+    this.btnRestart.addEventListener('click', () => this.bus.emit('level:reset'));
+  }
+
+  render() {
+    const s = this.state;
+    this.elBarLe.style.width = `${(s.le / s.maxLe) * 100}%`;
+    this.elValLe.textContent = `${s.le}`;
+    this.elBarAe.style.width = `${(s.ae / s.maxAe) * 100}%`;
+    this.elValAe.textContent = `${s.ae}`;
+    this.elBarAu.style.width = `${(s.au / s.maxAu) * 100}%`;
+    this.elValAu.textContent = `${Math.ceil(s.au)}`;
+
+    if (s.charmTimer > 0 || s.guardCharmedTimer > 0) this.elEye.textContent = '💖';
+    else if (s.inStealthCheck) this.elEye.textContent = '🎲';
+    else if (s.spellTimer > 0) this.elEye.textContent = '🌫️';
+    else if (!s.lanternOn) this.elEye.textContent = '🌑';
+    else this.elEye.textContent = '👁️';
+
+    this.elLootKey.classList.toggle('found', s.hasChestKey);
+    this.elLootMap.classList.toggle('found', s.hasHavenaMap);
+    this.elLootRing.classList.toggle('found', s.hasRubyRing);
+    this.elLootAle.classList.toggle('found', s.hasAle);
+    this.elLootTowerKey.classList.toggle('found', s.hasTowerKey);
+    this.elLootEcus.textContent = `🪙 ${s.ecus} écu${s.ecus > 1 ? 's' : ''}`;
+
+    this.btnLantern.classList.toggle('active', s.lanternOn);
+    this.btnCharm.disabled = !s.hasRubyRing;
+    this.btnCharm.classList.toggle('charm-ready', s.hasRubyRing && s.charmTimer <= 0);
+    this.btnCharm.classList.toggle('charm-active', s.charmTimer > 0);
+    this.elQuestStep.textContent = s.questStep;
+  }
+
+  showEndModal(success, reason) {
+    this.state.levelFinished = true;
+    if (success) {
+      this.bus.emit('sfx:play', { f1: 587, f2: 880, dur: 0.9, type: 'sine', vol: 0.12 });
+    } else {
+      this.bus.emit('sfx:play', { f1: 150, f2: 110, dur: 0.6, type: 'sawtooth', vol: 0.12 });
+    }
+
+    this.modalTitle.textContent = success ? 'Niveau 1 Complet !' : 'Repéré par la Garde !';
+    this.modalDesc.textContent = reason;
+    this.modalStats.innerHTML =
+      `Vitalité : <strong>${this.state.le}/35 LE</strong> • Énergie Astrale : <strong>${this.state.ae}/30 AE</strong> • Bourse : <strong>🪙 ${this.state.ecus} écus</strong><br>` +
+      `Butin : ${this.state.hasHavenaMap ? "🗺️ Carte d'Havena" : '—'} • ${this.state.hasRubyRing ? '💍 Bague Rubis' : '—'}<br>` +
+      `Prochaine étape : <em>Niveau 2 — Course dans la Ville Engloutie contre la Sentinelle</em>`;
+    this.modalOverlay.classList.add('show');
+  }
+
+  hideModal() {
+    this.modalOverlay.classList.remove('show');
+    if (this.dlgOverlay) this.dlgOverlay.classList.remove('show');
+  }
+
+  closeDialogue(cooldownSec = 3.5) {
+    this.state.inDialogue = false;
+    this.state.squareGuardCooldown = cooldownSec;
+    this.dlgOverlay.classList.remove('show');
+    this.state.notifyHUD();
+  }
+
+  renderDialogueNode(title, sub, text, choices) {
+    this.dlgTitle.textContent = title;
+    this.dlgSub.textContent = sub;
+    this.dlgGold.textContent = `🪙 ${this.state.ecus} écu${this.state.ecus > 1 ? 's' : ''}`;
+    this.dlgText.innerHTML = text;
+    this.dlgChoices.innerHTML = '';
+
+    choices.forEach((ch) => {
+      const btn = document.createElement('button');
+      btn.className = 'choice-btn';
+      btn.innerHTML = ch.label;
+      btn.addEventListener('click', () => {
+        this.bus.emit('sfx:play', { f1: 380, f2: 520, dur: 0.1, type: 'triangle', vol: 0.08 });
+        ch.action();
+      });
+      this.dlgChoices.appendChild(btn);
+    });
+  }
+
+  openControverse(stage) {
+    this.state.inDialogue = true;
+    this.bus.emit('sfx:play', { f1: 240, f2: 310, dur: 0.22, type: 'triangle', vol: 0.09 });
+    this.dlgOverlay.classList.add('show');
+
+    // ÉTAPE A : Premier repérage -> Controverse rhétorique à choix multiples
+    if (stage === 'none') {
+      this.renderDialogueNode(
+        'Sentinelle de la Place • Halte !',
+        'Controverse nocturne • Étape 1/2',
+        `Le garde tire une longue bouffée de sa pipe en bruyère, plisse les yeux dans la fumée et abaisse sa hallebarde :<br>
+        <em>« Holà, l'ombre ! Couvre-feu décrété par le Prince-Marchand d'Havena. Que fais-tu à rôder sur la place à cette heure ? »</em>`,
+        [
+          {
+            label: '🗣️ <strong>[Baratin]</strong> « Je suis le goûteur officiel des tavernes du port : je vérifie la qualité de la cervoise avant la relève ! »',
+            action: () => this.openControverseDeal()
+          },
+          {
+            label: '🏛️ <strong>[Droit d'Havena]</strong> « L'édit portuaire autorise les messagers maritimes munis d'un sauf-conduit à gagner l'embarcadère. »',
+            action: () => {
+              const [r1, r2, r3] = this.state.roll3d20();
+              this.bus.emit('log', `[Controverse • Droit 3d20: ${r1}/${r2}/${r3}] La sentinelle hausse un sourcil amusé.`);
+              this.openControverseDeal();
+            }
+          },
+          {
+            label: '🤫 <strong>[Complicité]</strong> « Une nuit pareille mérite mieux qu'une pipe sèche... Et si on s'arrangeait discrètement ? »',
+            action: () => this.openControverseDeal()
+          },
+          {
+            label: '⚔️ « Écarte-toi, garde, ou tu le regretteras ! » <em>(Déclenche l'alarme)</em>',
+            action: () => {
+              this.closeDialogue(1.0);
+              this.bus.emit('level:end', {
+                success: false,
+                reason: 'Vous avez provoqué la sentinelle de la place qui a aussitôt sonné l’alarme !'
+              });
+            }
+          }
+        ]
+      );
+      return;
+    }
+
+    // ÉTAPE B : La sentinelle attend sa cervoise
+    if (stage === 'need_ale') {
+      if (this.state.hasAle) {
+        this.renderDialogueNode(
+          'Sentinelle de la Place • La Cervoise !',
+          'Controverse nocturne • Échange',
+          `Les yeux du garde s'illuminent à la vue de la chope moussante :<br>
+          <em>« Par les flots d'Efferd, tu l'as trouvée ! Donne-moi ça... Comme promis, voici la <strong>clef de la tour du bastion</strong>. Là-haut dort une <strong>bourse de 20 écus</strong>. Rapporte-la et on partage moitié-moitié pour mon silence ! »</em>`,
+          [
+            {
+              label: '🍺 Lui remettre la cervoise et prendre la <strong>Clef de la Tour</strong>',
+              action: () => {
+                this.state.hasAle = false;
+                this.state.hasTowerKey = true;
+                this.state.aleQuestStage = 'has_tower_key';
+                this.state.questStep = 'Quête : Ouvrez la Tour du Bastion (🔑) au nord et prenez la bourse de 20 écus.';
+                this.bus.emit('sfx:play', { f1: 523, f2: 784, dur: 0.35, type: 'sine', vol: 0.11 });
+                this.bus.emit('log', '[Quête mise à jour] Clef de la Tour obtenue ! Entrez dans la tour au nord de la place.');
+                this.closeDialogue(4.0);
+              }
+            },
+            {
+              label: '⏳ Garder la chope encore un instant',
+              action: () => this.closeDialogue(3.5)
+            }
+          ]
+        );
+      } else {
+        this.renderDialogueNode(
+          'Sentinelle de la Place • Gorge sèche',
+          'Quête en cours • Cervoise requise',
+          `Le garde tapote le fourneau fumant de sa pipe :<br>
+          <em>« Alors, cette <strong>cervoise</strong> ? J'ai repéré un fût tout frais sur l'étal à l'ouest de la place (côté auvent rouge). Rapporte-moi une chope et je te donne la clef de la tour ! »</em>`,
+          [
+            {
+              label: '👍 « J'y vais de ce pas, garde ta pipe allumée. »',
+              action: () => {
+                this.bus.emit('log', '[Quête] Cherchez la chope de cervoise (🍺) sur l’étal ouest de la place.');
+                this.closeDialogue(4.5);
+              }
+            }
+          ]
+        );
+      }
+      return;
+    }
+
+    // ÉTAPE C : Le joueur a la clef de la tour mais n'a pas encore pris la bourse
+    if (stage === 'has_tower_key') {
+      this.renderDialogueNode(
+        'Sentinelle de la Place • Le Pacte de la Tour',
+        'Quête en cours • Bourse de 20 écus',
+        `La sentinelle sirote sa cervoise avec satisfaction :<br>
+        <em>« La tour du bastion est juste derrière moi au nord-est de la place. Ouvre la porte avec la clef que je t'ai confiée, prends la <strong>bourse de 20 écus</strong> sur la table et reviens partager ! »</em>`,
+        [
+          {
+            label: '🔑 « Entendu, je file fouiller la tour du bastion. »',
+            action: () => this.closeDialogue(4.5)
+          }
+        ]
+      );
+      return;
+    }
+
+    // ÉTAPE D : Le joueur revient avec la bourse de 20 écus -> Partage du butin pour son silence !
+    if (stage === 'purse_found') {
+      this.renderDialogueNode(
+        'Sentinelle de la Place • Le Partage des 20 Écus',
+        'Controverse finale • Prix du silence',
+        `Le garde jette un coup d'œil circulaire dans la nuit pluvieuse et tend la main :<br>
+        <em>« Alors, cette bourse ? Vingt écus d'or sonnants et trébuchants... Comme convenu, dix pour toi, dix pour mon silence, et je n'ai jamais vu personne traverser Havena cette nuit ! »</em>`,
+        [
+          {
+            label: '🤝 <strong>[Tenir parole]</strong> Partager équitablement : lui donner <strong>10 écus</strong> et garder <strong>10 écus</strong> pour son silence total',
+            action: () => {
+              this.state.ecus = Math.max(0, this.state.ecus - 10);
+              this.state.aleQuestStage = 'completed';
+              this.state.au = Math.min(this.state.maxAu, this.state.au + 8);
+              this.state.questStep = 'Silence acheté (10 écus gardés) ! Gagnez le ponton central pour embarquer.';
+              this.bus.emit('sfx:play', { f1: 587, f2: 987, dur: 0.45, type: 'sine', vol: 0.12 });
+              this.bus.emit('log', '[Pacte honoré] Vous partagez les 20 écus (10 écus chacun). La sentinelle couvre votre fuite !');
+              this.closeDialogue(8.0);
+            }
+          },
+          {
+            label: '🎭 <strong>[Négocier âprement]</strong> « La cervoise t'a déjà réchauffé : 6 écus pour toi, 14 pour mes frais de traversée ! »',
+            action: () => {
+              const [r1, r2, r3] = this.state.roll3d20();
+              if (r1 <= 15 && r2 <= 15) {
+                this.state.ecus = Math.max(0, this.state.ecus - 6);
+                this.state.aleQuestStage = 'completed';
+                this.bus.emit('sfx:play', { f1: 620, f2: 1040, dur: 0.4, type: 'sine', vol: 0.11 });
+                this.bus.emit('log', `[Négociation • 3d20: ${r1}/${r2}/${r3}] Accord conclu ! Vous gardez 14 écus et son silence.`);
+                this.closeDialogue(8.0);
+              } else {
+                this.state.ecus = Math.max(0, this.state.ecus - 12);
+                this.state.aleQuestStage = 'completed';
+                this.bus.emit('log', `[Négociation • 3d20: ${r1}/${r2}/${r3}] Il grogne et exige 12 écus pour se taire ! Vous en gardez 8.`);
+                this.closeDialogue(8.0);
+              }
+              this.state.questStep = 'Silence acheté ! Gagnez maintenant le ponton central pour embarquer.';
+            }
+          }
+        ]
+      );
+      return;
+    }
+
+    // ÉTAPE E : Quête terminée -> La sentinelle est complice
+    this.renderDialogueNode(
+      'Sentinelle de la Place • Complicité',
+      'Silence garanti',
+      `La sentinelle tire paisiblement sur sa pipe en surveillant les alentours :<br>
+      <em>« Circule tranquille, l'ami. Si la patrouille du quai demande, je dirai que la place est déserte depuis la marée basse ! »</em>`,
+      [
+        {
+          label: '👋 Saluer discrètement et poursuivre votre route',
+          action: () => this.closeDialogue(6.0)
+        }
+      ]
+    );
+  }
+
+  openControverseDeal() {
+    this.renderDialogueNode(
+      'Sentinelle de la Place • Le Marché',
+      'Controverse nocturne • Étape 2/2',
+      `Le garde éclate d'un rire sourd en recrachant un anneau de fumée :<br>
+      <em>« Haha ! Tu ne manques pas d'aplomb, voyageur. Écoute : cette pluie glaciale me gèle les os. Rapporte-moi une <strong>chope de cervoise</strong> depuis l'étal à l'ouest de la place, et je te remettrai la <strong>clef de la tour</strong>. Là-dedans dort une <strong>bourse de 20 écus</strong> que nous partagerons pour acheter mon silence ! »</em>`,
+      [
+        {
+          label: '🍺 <strong>Accepter le marché</strong> : aller chercher la cervoise sur la place',
+          action: () => {
+            this.state.aleQuestStage = 'need_ale';
+            this.state.questStep = this.state.hasAle
+              ? 'Quête : Donnez la cervoise (🍺) à la sentinelle qui fume !'
+              : 'Quête : Prenez une cervoise (🍺) à l’étal ouest et rapportez-la à la sentinelle.';
+            this.bus.emit('log', '[Nouvelle Quête] La sentinelle veut une cervoise (🍺) contre la clef de la tour du bastion !');
+            if (this.state.hasAle) {
+              this.openControverse('need_ale');
+            } else {
+              this.closeDialogue(4.0);
+            }
+          }
+        },
+        {
+          label: '🏃 Rompre l'entretien et filer dans l'ombre',
+          action: () => {
+            this.bus.emit('log', '[Controverse] Vous vous éclipsez avant que la sentinelle ne change d’avis.');
+            this.closeDialogue(4.5);
+          }
+        }
+      ]
+    );
+  }
+}
+// === MODULE: src/core/Engine.js ===
+
+class GameEngine {
+  constructor(state, bus, audio) {
+    this.state = state;
+    this.bus = bus;
+    this.audio = audio;
+
+    this.isPaused = false;
+    this.clock = new THREE.Clock();
+
+    this._camTarget = new THREE.Vector3();
+    this._desiredCam = new THREE.Vector3();
+    this._safeCam = new THREE.Vector3();
+
+    this.initRenderer();
+    this.initScene();
+    this.initSystems();
+    this.bindActions();
+    this.resetLevel();
+  }
+
+  initRenderer() {
+    this.container = document.getElementById('canvas-container');
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.22;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.container.appendChild(this.renderer.domElement);
+  }
+
+  initScene() {
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(0x0b121c);
+    this.scene.fog = new THREE.FogExp2(0x0b121c, 0.017);
+
+    this.camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.15, 240);
+
+    const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
+    this.materials = new MaterialLibrary(maxAniso, this.state.hdEnabled);
+    this.scene.environment = this.materials.createNightEnvMap();
+
+    this.world = new WorldBuilder(this.scene, this.materials);
+    const { targetBeacon, ship, rain } = this.world.buildAll();
+    this.targetBeacon = targetBeacon;
+    this.ship = ship;
+    this.rain = rain;
+
+    this.water = createOceanWater(this.scene);
+
+    this.heroRig = buildHeroCharacter(this.materials);
+    this.player = this.heroRig.root;
+    this.scene.add(this.player);
+
+    // Garde 1 : Patrouille mobile sur le quai principal
+    this.guardRig = buildGuardCharacter(this.materials, { isSmoking: false });
+    this.guard = this.guardRig.root;
+    this.scene.add(this.guard);
+
+    // Garde 2 : Garde fumant la pipe sur la place centrale d'Havena
+    this.squareGuardRig = buildGuardCharacter(this.materials, { isSmoking: true });
+    this.squareGuard = this.squareGuardRig.root;
+    this.scene.add(this.squareGuard);
+    if (this.squareGuardRig.smokeParticles) {
+      for (const p of this.squareGuardRig.smokeParticles) {
+        this.scene.add(p.sprite);
+      }
+    }
+
+    this.guardRigs = [this.guardRig, this.squareGuardRig];
+    this.guards = [this.guard, this.squareGuard];
+
+    // Activation des ombres portées et reçues sur tous les volumes solides
+    this.scene.traverse((obj) => {
+      if (obj.isMesh && obj.material && !obj.material.transparent && obj.geometry && obj.geometry.type !== 'PlaneGeometry') {
+        obj.castShadow = true;
+        obj.receiveShadow = true;
+      }
+    });
+  }
+
+  initSystems() {
+    this.physics = new PhysicsSystem(this.world);
+    this.input = new InputSystem(this.state, this.bus, this.renderer.domElement);
+    this.ai = new AISystem(this.state, this.bus, this.physics, this.player, this.guardRigs);
+    this.interactions = new InteractionSystem(this.state, this.bus, this.world, this.player, this.ship, this.targetBeacon);
+    this.minimap = new MinimapSystem(this.state, this.world, this.player, this.guards, this.ship);
+    this.hud = new HUDSystem(this.state, this.bus, this.audio);
+    this.bindDesktopMouseCamera();
+  }
+
+  bindDesktopMouseCamera() {
+    let dragging = false;
+    let lx = 0, ly = 0;
+    const dom = this.renderer.domElement;
+    dom.addEventListener('mousedown', (e) => {
+      if (e.button === 0 || e.button === 2) {
+        dragging = true;
+        lx = e.clientX;
+        ly = e.clientY;
+      }
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!dragging) return;
+      this.state.camYaw -= (e.clientX - lx) * 0.0065;
+      this.state.camPitch = THREE.MathUtils.clamp(
+        this.state.camPitch + (e.clientY - ly) * 0.0055,
+        0.15,
+        1.1
+      );
+      lx = e.clientX;
+      ly = e.clientY;
+    });
+    window.addEventListener('mouseup', () => { dragging = false; });
+  }
+
+  bindActions() {
+    this.bus.on('action:lantern', () => this.toggleLantern());
+    this.bus.on('action:spell', () => this.castFogSpell());
+    this.bus.on('action:charm', () => this.castCharmAura());
+    this.bus.on('level:reset', () => this.resetLevel());
+
+    document.getElementById('btn-dl-glb').addEventListener('click', () => this.exportHeroGLB());
+
+    window.addEventListener('resize', () => {
+      this.camera.aspect = window.innerWidth / window.innerHeight;
+      this.camera.updateProjectionMatrix();
+      this.renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      this.isPaused = document.hidden;
+      if (!this.isPaused) {
+        this.clock.getDelta();
+      }
+    });
+  }
+
+  resetLevel() {
+    this.state.reset();
+    this.interactions.reset();
+
+    this.guardRig.visionCone.material.color.setHex(0xff6b35);
+    this.guardRig.visionCone.material.opacity = 0.26;
+
+    this.player.position.set(-11, 1.8, -2.5);
+    this.player.rotation.y = Math.PI / 2;
+
+    this.guard.position.set(11, 1.8, -1.6);
+    this.guard.rotation.y = -Math.PI / 2;
+
+    this.squareGuard.position.set(-1.8, 1.8, -15.8);
+    this.squareGuard.rotation.y = Math.PI / 2;
+    this.squareGuardRig.patrolDir = 1;
+    this.squareGuardRig.pauseTimer = 1.8;
+    this.ai.spottedSquareGuard = false;
+
+    this.heroRig.lanternLight.visible = true;
+    this.heroRig.lanternCore.visible = true;
+    this.water.uniforms.uLanternIntensity.value = 1.0;
+
+    document.getElementById('joystick-zone').classList.remove('alert-flash', 'spell-flash');
+    this.hud.hideModal();
+    this.state.notifyHUD();
+    this.bus.emit('log', '[Niveau 1 • Ultra HD 2048px] Patrouille sur le quai et garde fumant la pipe sur la place !');
+  }
+
+  toggleLantern() {
+    this.state.lanternOn = !this.state.lanternOn;
+    this.heroRig.lanternLight.visible = this.state.lanternOn;
+    this.heroRig.lanternCore.visible = this.state.lanternOn;
+    this.water.uniforms.uLanternIntensity.value = this.state.lanternOn ? 1.0 : 0.0;
+    this.bus.emit('sfx:play', { f1: 600, f2: 260, dur: 0.06, type: 'square', vol: 0.06 });
+    this.bus.emit(
+      'log',
+      this.state.lanternOn
+        ? '[Équipement] Lanterne rallumée.'
+        : "[Discrétion] Lanterne éteinte ! Vous êtes fondu dans l'ombre."
+    );
+    this.state.notifyHUD();
+  }
+
+  castFogSpell() {
+    if (this.state.levelFinished) return;
+    if (this.state.ae < 4) {
+      this.bus.emit('log', '[Magie] Énergie Astrale (AE) insuffisante !');
+      return;
+    }
+    this.state.ae -= 4;
+    this.state.spellTimer = 6.0;
+    this.state.inStealthCheck = false;
+
+    const joyZone = document.getElementById('joystick-zone');
+    joyZone.classList.remove('alert-flash');
+    joyZone.classList.add('spell-flash');
+    setTimeout(() => joyZone.classList.remove('spell-flash'), 400);
+
+    this.bus.emit('sfx:play', { f1: 340, f2: 680, dur: 0.55, type: 'sine', vol: 0.08 });
+    const [r1, r2, r3] = this.state.roll3d20();
+    this.bus.emit('log', `[Nebelwand • 3d20: ${r1}/${r2}/${r3}] Voile de brume invoqué (-4 AE) !`);
+    this.state.notifyHUD();
+  }
+
+  castCharmAura() {
+    if (this.state.levelFinished) return;
+    if (!this.state.hasRubyRing) {
+      this.bus.emit('log', "[Bague Rubis] Vous devez d'abord trouver la bague sertie d'un rubis !");
+      return;
+    }
+    if (this.state.ae < 5) {
+      this.bus.emit('log', '[Bague Rubis] Énergie Astrale (AE) insuffisante (5 AE requis) !');
+      return;
+    }
+    this.state.ae -= 5;
+    this.state.charmTimer = 8.5;
+    this.state.inStealthCheck = false;
+    document.getElementById('joystick-zone').classList.remove('alert-flash');
+
+    this.bus.emit('sfx:play', { f1: 523.25, f2: 659.25, dur: 0.28, type: 'sine', vol: 0.09 });
+    setTimeout(() => this.bus.emit('sfx:play', { f1: 659.25, f2: 1046.5, dur: 0.42, type: 'sine', vol: 0.09 }), 110);
+
+    const [r1, r2, r3] = this.state.roll3d20();
+    const distGuard = Math.min(...this.guards.map(g => Math.hypot(this.player.position.x - g.position.x, this.player.position.z - g.position.z)));
+    if (distGuard < 10.5) {
+      this.state.guardCharmedTimer = 8.5;
+      this.bus.emit('log', `[Bannbaladin • 3d20: ${r1}/${r2}/${r3}] L'aura rubis fascine le garde (-5 AE) ! Il baisse sa hallebarde.`);
+    } else {
+      this.bus.emit('log', `[Aura de Charme • 3d20: ${r1}/${r2}/${r3}] Lueur rubis active (8,5 s, -5 AE) : approchez un garde pour l'apaiser.`);
+    }
+    this.state.notifyHUD();
+  }
+
+  exportHeroGLB() {
+    try {
+      const exporter = new GLTFExporter();
+      exporter.parse(
+        this.player,
+        (glbBuffer) => {
+          const blob = new Blob([glbBuffer], { type: 'model/gltf-binary' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'aventurier-havena.glb';
+          a.click();
+          URL.revokeObjectURL(url);
+          this.bus.emit('log', '[Export] Modèle aventurier-havena.glb généré et téléchargé !');
+        },
+        (err) => {
+          this.bus.emit('log', '[Export] Échec export .glb : ' + err.message);
+        },
+        { binary: true }
+      );
+    } catch (err) {
+      this.bus.emit('log', '[Export] Échec export .glb : ' + err.message);
+    }
+  }
+
+  updateRain(dt) {
+    const rArr = this.rain.geo.attributes.position.array;
+    const speeds = this.rain.speeds;
+    const count = this.rain.count;
+    const px = this.player.position.x;
+    const pz = this.player.position.z;
+
+    for (let i = 0; i < count; i++) {
+      const idx = i * 6;
+      const fall = speeds[i] * dt;
+      rArr[idx] -= 1.6 * dt;
+      rArr[idx + 1] -= fall;
+      rArr[idx + 2] -= 0.7 * dt;
+      const underRoof = rArr[idx + 1] < 8.5 && this.physics.isInsideAnyHouse(rArr[idx], rArr[idx + 2]);
+      if (rArr[idx + 1] < 0.2 || underRoof) {
+        rArr[idx] = px + (Math.random() - 0.5) * 32;
+        rArr[idx + 1] = 15 + Math.random() * 4;
+        rArr[idx + 2] = pz + (Math.random() - 0.5) * 32;
+      }
+      rArr[idx + 3] = rArr[idx] - 0.08;
+      rArr[idx + 4] = rArr[idx + 1] - 0.42;
+      rArr[idx + 5] = rArr[idx + 2] - 0.04;
+    }
+    this.rain.geo.attributes.position.needsUpdate = true;
+  }
+
+  updatePlayer(dt, elapsedTime) {
+    if (this.state.spellTimer > 0) {
+      this.state.spellTimer = Math.max(0, this.state.spellTimer - dt);
+      this.heroRig.spellMistSphere.material.opacity = 0.26 + Math.sin(elapsedTime * 6) * 0.08;
+      if (this.state.spellTimer === 0) this.state.notifyHUD();
+    } else {
+      this.heroRig.spellMistSphere.material.opacity = 0;
+    }
+
+    if (this.state.charmTimer > 0) {
+      this.state.charmTimer = Math.max(0, this.state.charmTimer - dt);
+      this.heroRig.charmRingOuter.material.opacity = 0.65 + Math.sin(elapsedTime * 5) * 0.2;
+      this.heroRig.charmRingOuter.scale.setScalar(1 + Math.sin(elapsedTime * 4) * 0.08);
+      this.heroRig.charmDome.material.opacity = 0.14 + Math.cos(elapsedTime * 5) * 0.05;
+
+      const dCharm = Math.min(...this.guards.map(g => Math.hypot(this.player.position.x - g.position.x, this.player.position.z - g.position.z)));
+      if (dCharm < 7.5 && this.state.guardCharmedTimer <= 0) {
+        this.state.guardCharmedTimer = Math.max(4.5, this.state.charmTimer);
+        this.state.inStealthCheck = false;
+        document.getElementById('joystick-zone').classList.remove('alert-flash');
+        this.bus.emit('sfx:play', { f1: 659.25, f2: 880, dur: 0.3, type: 'sine', vol: 0.08 });
+        this.bus.emit('log', "[Aura de Charme] Le garde est subjugué par l'éclat du rubis et vous laisse passer !");
+        this.state.notifyHUD();
+      }
+      if (this.state.charmTimer === 0) this.state.notifyHUD();
+    } else {
+      this.heroRig.charmRingOuter.material.opacity = 0;
+      this.heroRig.charmDome.material.opacity = 0;
+    }
+
+    const { mx, mz } = this.input.getMovementVector();
+    const mag = Math.hypot(mx, mz);
+    const sprinting = this.state.isSprinting && this.state.au > 0.5 && mag > 0.05;
+
+    if (mag > 0.05) {
+      const nx = mx / Math.max(1, mag);
+      const nz = mz / Math.max(1, mag);
+      const sinYaw = Math.sin(this.state.camYaw);
+      const cosYaw = Math.cos(this.state.camYaw);
+      const wx = nx * cosYaw + nz * sinYaw;
+      const wz = -nx * sinYaw + nz * cosYaw;
+      const spd = (sprinting ? 6.8 : 4.2) * dt;
+
+      if (sprinting) {
+        this.state.au = Math.max(0, this.state.au - dt * 5);
+        this.state.notifyHUD();
+      }
+
+      let targetX = this.player.position.x;
+      let targetZ = this.player.position.z;
+      const tryX = targetX + wx * spd;
+      const tryZ = targetZ + wz * spd;
+
+      if (this.physics.getWalkableZone(tryX, targetZ) && !this.physics.checkObstacleCollision(tryX, targetZ)) {
+        targetX = tryX;
+      }
+      if (this.physics.getWalkableZone(targetX, tryZ) && !this.physics.checkObstacleCollision(targetX, tryZ)) {
+        targetZ = tryZ;
+      }
+
+      const zone = this.physics.getWalkableZone(targetX, targetZ);
+      if (zone) {
+        this.player.position.set(targetX, THREE.MathUtils.lerp(this.player.position.y, zone.y, 0.25), targetZ);
+      }
+
+      const targetRot = Math.atan2(wx, wz);
+      let diff = targetRot - this.player.rotation.y;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      this.player.rotation.y += diff * 0.2;
+
+      const freq = sprinting ? 14 : 9;
+      const prevSin = Math.sin(this.state.stepPhase);
+      this.state.stepPhase += dt * freq;
+      const curSin = Math.sin(this.state.stepPhase);
+      if ((prevSin < 0 && curSin >= 0) || (prevSin > 0 && curSin <= 0)) {
+        this.bus.emit('sfx:play', {
+          f1: zone && zone.isWood ? 135 : 95,
+          f2: 38,
+          dur: 0.08,
+          type: zone && zone.isWood ? 'triangle' : 'sine',
+          vol: 0.09
+        });
+      }
+
+      const stride = sprinting ? 0.72 : 0.48;
+      this.heroRig.legL.rotation.x = curSin * stride;
+      this.heroRig.legR.rotation.x = -curSin * stride;
+      this.heroRig.armL.rotation.x = -curSin * stride * 0.75;
+      this.heroRig.armR.rotation.x = -0.48 + curSin * 0.14;
+      this.heroRig.capePivot.rotation.x = (sprinting ? 0.42 : 0.22) + Math.abs(curSin) * 0.12;
+      this.heroRig.headGroup.position.y = 1.52 + Math.abs(curSin) * 0.025;
+    } else {
+      this.heroRig.legL.rotation.x = THREE.MathUtils.lerp(this.heroRig.legL.rotation.x, 0, 0.18);
+      this.heroRig.legR.rotation.x = THREE.MathUtils.lerp(this.heroRig.legR.rotation.x, 0, 0.18);
+      this.heroRig.armL.rotation.x = Math.sin(elapsedTime * 2.0) * 0.04;
+      this.heroRig.armR.rotation.x = -0.48 + Math.cos(elapsedTime * 2.0) * 0.04;
+      this.heroRig.capePivot.rotation.x = 0.08 + Math.sin(elapsedTime * 1.7) * 0.03;
+      this.heroRig.headGroup.position.y = 1.52 + Math.sin(elapsedTime * 2.2) * 0.012;
+
+      if (this.state.au < this.state.maxAu) {
+        this.state.au = Math.min(this.state.maxAu, this.state.au + dt * 3);
+        this.state.notifyHUD();
+      }
+    }
+  }
+
+  updateCamera() {
+    const playerInside = this.physics.isInsideAnyHouse(this.player.position.x, this.player.position.z);
+    this._camTarget.set(this.player.position.x, this.player.position.y + 1.25, this.player.position.z);
+
+    const distCam = playerInside ? 2.65 : 6.2;
+    const effectivePitch = playerInside ? Math.min(this.state.camPitch, 0.34) : this.state.camPitch;
+    const cosPitch = Math.cos(effectivePitch);
+
+    this._desiredCam.set(
+      this._camTarget.x + Math.sin(this.state.camYaw) * cosPitch * distCam,
+      this._camTarget.y + Math.sin(effectivePitch) * distCam,
+      this._camTarget.z + Math.cos(this.state.camYaw) * cosPitch * distCam
+    );
+
+    this.physics.resolveCameraCollision(this._camTarget, this._desiredCam, this._safeCam);
+    this.camera.position.lerp(this._safeCam, 0.28);
+    this.camera.lookAt(this._camTarget);
+  }
+
+  start() {
+    const loop = () => {
+      requestAnimationFrame(loop);
+      if (this.isPaused) return;
+
+      const dt = Math.min(this.clock.getDelta(), 0.1);
+      const elapsedTime = this.clock.getElapsedTime();
+
+      this.water.uniforms.uTime.value = elapsedTime;
+      this.water.uniforms.uPlayerPos.value.copy(this.player.position);
+
+      this.interactions.update(dt, elapsedTime);
+      this.updateRain(dt);
+
+      if (!this.state.levelFinished && !this.state.inDialogue) {
+        this.updatePlayer(dt, elapsedTime);
+      }
+
+      this.ai.update(dt, elapsedTime);
+      this.updateCamera();
+      this.minimap.update();
+
+      this.renderer.render(this.scene, this.camera);
+    };
+
+    loop();
+  }
+}
+// === MODULE: src/main.js ===
+
+async function bootstrap() {
+  if (new URLSearchParams(window.location.search).has('debug')) {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/eruda';
+    s.onload = () => window.eruda && window.eruda.init();
+    document.head.appendChild(s);
+  }
+
+  const bus = new EventBus();
+  const state = new GameState(bus);
+  const audio = new AudioSystem(bus);
+  const engine = new GameEngine(state, bus, audio);
+
+  engine.start();
+}
+
+window.addEventListener('DOMContentLoaded', bootstrap);
+    })();
+  </script>
+</body>
+</html>
