@@ -458,6 +458,10 @@ button.charm-active {
 
   </style>
   <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
     window.addEventListener('error', function (e) {
       var el = document.getElementById('dice-log');
       if (el) el.textContent = '[Erreur JS] ' + e.message + ' (L.' + e.lineno + ')';
